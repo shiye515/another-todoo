@@ -284,7 +284,9 @@ const PALETTE = [
 const ALGORITHMS = [
   { id: 'plain',   name: '标准量化',        sub: '无抖动',       note: '色块干净、边缘锐利，适合几何图形与文字' },
   { id: 'floyd',   name: 'Floyd–Steinberg', sub: '误差扩散抖动', note: '渐变过渡自然，适合照片类图像' },
-  { id: 'atkinson',name: 'Atkinson',        sub: '误差扩散抖动', note: '对比度略高、细节保留更好', planned: true },
+  { id: 'atkinson',name: 'Atkinson',        sub: '误差扩散抖动', note: '对比度略高、细节保留更好' },
+  { id: 'ostromoukhov', name: 'Ostromoukhov', sub: '可变系数误差扩散', note: '蓝噪声频谱、纹理均匀，适合大面积渐变' },
+  { id: 'lineart', name: '线稿填充',        sub: '线稿 + 纯色填充', note: '卡通化：线稿保结构、色块平涂，适合图形、海报与 Logo' },
 ];
 
 const ENTRIES = [
@@ -490,6 +492,7 @@ function renderDetail() {
     variants.appendChild(card);
     const cv = card.querySelector('canvas');
     cv.width = 180 * 2; cv.height = 270 * 2;
+    // 演示预览：floyd 用抖动路径，其余算法（含线稿填充）以无抖动量化示意
     paintPixelated(cv, quantizeImageData(photoImageData(66, 99, entry.seed), 66, 99, algo.id === 'floyd'));
   }
 }

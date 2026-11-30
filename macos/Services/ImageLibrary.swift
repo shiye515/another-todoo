@@ -105,10 +105,7 @@ final class ImageLibrary: NSObject, ObservableObject {
     func regenerateMissingVariantImages() async {
         for entry in entries where variantFilesMissing(entry) {
             logger.info("补建量化图：\(entry.displayName, privacy: .public)")
-            for variant in QuantizedVariant.implemented
-            where !FileManager.default.fileExists(atPath: fileURL(for: entry, file: .variant(variant)).path) {
-                try? await requantize(entry, variant: variant)
-            }
+            await generateVariants(for: entry)
         }
     }
 
@@ -138,21 +135,58 @@ final class ImageLibrary: NSObject, ObservableObject {
         try FileManager.default.createDirectory(at: entryDirectory, withIntermediateDirectories: true)
         try writePNG(processedCGImage, to: entryDirectory.appendingPathComponent(ImageFile.processed.fileName))
 
-        // 量化图即时生成，保证条目自包含（发送零等待）。
-        for variant in QuantizedVariant.implemented {
-            let quantized = try ImageProcessor.computeQuantized(processedCGImage, algorithm: variant.algorithm)
-            try writePNG(quantized, to: entryDirectory.appendingPathComponent(variant.fileName))
-            imageCache[Key(id: entry.id, file: .variant(variant))] = PlatformImageIO.image(from: quantized)
-        }
-
+        // 成品先行入库（占位）：条目立即出现在列表，变体量化在后台异步生成，
+        // 不阻塞主线程（逐像素量化每变体数百毫秒，5 个变体同步执行会冻结界面）。
         entries.append(entry)
         saveManifest()
         imageCache[Key(id: entry.id, file: .processed)] = PlatformImageIO.image(from: processedCGImage)
-        logger.info("入库：\(displayName, privacy: .public)（成品 + 量化图）")
+        logger.info("入库：\(displayName, privacy: .public)（成品已写，变体后台生成）")
+        Task { await generateVariants(for: entry) }
         return entry
     }
 
-    /// 删除条目：移除条目目录（成品 + 量化图）与元数据。
+    /// 后台逐个生成缺失的变体量化图（新入库条目与缺失自愈共用）。
+    /// 计算在 detached 任务执行；进度经 requantizingKeys 反映到界面（占位/转圈）。
+    func generateVariants(for entry: LibraryImage) async {
+        guard let processed = try? processedCGImage(for: entry) else {
+            logger.error("变体生成失败：成品图解码失败")
+            return
+        }
+        for variant in QuantizedVariant.implemented {
+            let fileURL = fileURL(for: entry, file: .variant(variant))
+            guard !FileManager.default.fileExists(atPath: fileURL.path) else { continue }
+            let key = RequantizingKey(entryID: entry.id, variantID: variant.id)
+            requantizingKeys.insert(key)
+            defer { requantizingKeys.remove(key) }
+            do {
+                let quantized = try await computeVariant(processed, variant)
+                try writePNG(quantized, to: fileURL)
+                imageCache[Key(id: entry.id, file: .variant(variant))] = PlatformImageIO.image(from: quantized)
+            } catch {
+                logger.error(
+                    "变体生成失败：\(variant.name, privacy: .public) \(error.localizedDescription, privacy: .public)"
+                )
+                lastError = "量化图生成失败：\(variant.name)"
+            }
+        }
+        logger.info("变体生成完成：\(entry.displayName, privacy: .public)")
+    }
+
+    /// 单个变体的量化计算（detached 执行，规格约束：不阻塞主线程）。
+    private func computeVariant(
+        _ processed: CGImage,
+        _ variant: QuantizedVariant
+    ) async throws -> CGImage {
+        try await Task.detached(priority: .userInitiated) {
+            try ImageProcessor.computeQuantized(
+                processed,
+                algorithm: variant.algorithm,
+                prePass: variant.prePass
+            )
+        }.value
+    }
+
+    /// 删除条目：移除条目目录（成品 + 各变体量化图）与元数据。
     func remove(_ entry: LibraryImage) {
         try? FileManager.default.removeItem(at: entryDirectory(for: entry))
         entries.removeAll { $0.id == entry.id }
@@ -184,7 +218,7 @@ final class ImageLibrary: NSObject, ObservableObject {
         defer { requantizingKeys.remove(key) }
         do {
             let processed = try processedCGImage(for: entry)
-            let quantized = try ImageProcessor.computeQuantized(processed, algorithm: variant.algorithm)
+            let quantized = try await computeVariant(processed, variant)
             try writePNG(quantized, to: entryDirectory(for: entry).appendingPathComponent(variant.fileName))
             imageCache[Key(id: entry.id, file: .variant(variant))] = PlatformImageIO.image(from: quantized)
             logger.info("重新量化完成：\(entry.displayName, privacy: .public) / \(variant.name, privacy: .public)")

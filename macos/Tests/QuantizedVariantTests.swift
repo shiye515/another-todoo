@@ -21,6 +21,17 @@ final class QuantizedVariantTests: XCTestCase {
         let ostromoukhov = QuantizedVariant.implementedVariant(withID: "ostromoukhov")
         XCTAssertEqual(ostromoukhov?.fileName, "ostromoukhov.png")
         XCTAssertEqual(ostromoukhov?.algorithm, .ostromoukhov)
+
+        let lineart = QuantizedVariant.implementedVariant(withID: "lineart")
+        XCTAssertEqual(lineart?.fileName, "lineart.png")
+        XCTAssertEqual(lineart?.algorithm, QuantizationAlgorithm.none)
+        XCTAssertEqual(lineart?.prePass, .lineArt)
+
+        // 既有误差扩散算法的前置为恒等（管线分层回归）
+        XCTAssertEqual(plain?.prePass, .identity)
+        XCTAssertEqual(floyd?.prePass, .identity)
+        XCTAssertEqual(atkinson?.prePass, .identity)
+        XCTAssertEqual(ostromoukhov?.prePass, .identity)
     }
 
     func testImplementedExcludesPlannedVariants() {

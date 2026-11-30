@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+packages:
+  Mantis:
+    path: Vendor/Mantis
 
 settings:
   base:
@@ -24,6 +27,9 @@ targets:
       # 与 macOS 应用共享同一套模型与服务源码（单一真源）
       - path: ../macos/Models
       - path: ../macos/Services
+    dependencies:
+      - package: Mantis
+        product: Mantis
     scheme:
       testTargets:
         - TodooCardIOSTests

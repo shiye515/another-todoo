@@ -64,27 +64,22 @@ final class CropCanvasNSView: NSView {
             return
         }
 
-        let sourceSize = image.size
+        // 与 render()/cropGeometry 完全一致的裁剪几何：裁剪窗口精确填满 2:3 取景框。
+        // 旧实现用 contain 缩放（图像 fit 进窗口）+ 预览方形边界计算余量，
+        // 非 2:3 源图（如方形照片）会出现 letterbox 且拖拽余量计算错误（zoom=1 时为 0）。
+        guard let cgImage = PlatformImageIO.cgImage(from: image) else { return }
+        let sourceSize = CGSize(width: cgImage.width, height: cgImage.height)
         guard sourceSize.width > 0, sourceSize.height > 0 else { return }
-
-        let containScale = min(
-            cropRect.width / sourceSize.width,
-            cropRect.height / sourceSize.height
+        let cropRectSource = ImageProcessor.cropGeometry(
+            sourceSize: sourceSize,
+            configuration: configuration
         )
-        let scale = containScale * configuration.zoom
-        let renderedWidth = sourceSize.width * scale
-        let renderedHeight = sourceSize.height * scale
-
-        let allowedX = max(0, (renderedWidth - previewRect.width) / 2)
-        let allowedY = max(0, (renderedHeight - previewRect.height) / 2)
-        let centerX = previewRect.midX + (configuration.horizontalOffset - 0.5) * allowedX * 2
-        let centerY = previewRect.midY + (configuration.verticalOffset - 0.5) * allowedY * 2
-
+        let scale = cropRect.width / max(cropRectSource.width, 1)
         let imageRect = NSRect(
-            x: centerX - renderedWidth / 2,
-            y: centerY - renderedHeight / 2,
-            width: renderedWidth,
-            height: renderedHeight
+            x: cropRect.minX - cropRectSource.minX * scale,
+            y: cropRect.minY - cropRectSource.minY * scale,
+            width: sourceSize.width * scale,
+            height: sourceSize.height * scale
         )
 
         NSGraphicsContext.saveGraphicsState()
@@ -179,24 +174,21 @@ final class CropCanvasNSView: NSView {
         let current = convert(event.locationInWindow, from: nil)
         let dx = current.x - start.x
         let dy = current.y - start.y
+        // 指纹 1:1：视图位移 ÷ 画布缩放系数 = 源图位移 → 归一化偏移。
+        // 水平拖右 = 图像右移 = 裁剪窗口左移（hOffset 减小）；
+        // 垂直拖上（dy>0，视图坐标 y 轴向上）= 图像上移 = 窗口下移（vOffset 增大）。
+        guard let cgImage = PlatformImageIO.cgImage(from: image) else { return }
+        let sourceSize = CGSize(width: cgImage.width, height: cgImage.height)
         let previewRect = fixedPreviewRect(in: bounds)
         let cropRect = fixedCropRect(in: previewRect)
-        let containScale = min(
-            cropRect.width / image.size.width,
-            cropRect.height / image.size.height
+        let cropRectSource = ImageProcessor.cropGeometry(
+            sourceSize: sourceSize,
+            configuration: configuration
         )
-        let scale = containScale * configuration.zoom
-        let renderedWidth = image.size.width * scale
-        let renderedHeight = image.size.height * scale
-        let allowedX = max(0, (renderedWidth - previewRect.width) / 2)
-        let allowedY = max(0, (renderedHeight - previewRect.height) / 2)
+        let scale = cropRect.width / max(cropRectSource.width, 1)
 
-        if allowedX > 0 {
-            startConfiguration.horizontalOffset += dx / (allowedX * 2)
-        }
-        if allowedY > 0 {
-            startConfiguration.verticalOffset += dy / (allowedY * 2)
-        }
+        startConfiguration.horizontalOffset -= dx / (scale * sourceSize.width)
+        startConfiguration.verticalOffset += dy / (scale * sourceSize.height)
 
         startConfiguration.horizontalOffset = min(1, max(0, startConfiguration.horizontalOffset))
         startConfiguration.verticalOffset = min(1, max(0, startConfiguration.verticalOffset))

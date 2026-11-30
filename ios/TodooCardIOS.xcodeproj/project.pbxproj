@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		005726E8DC72FB93C3792A89 /* ImageDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6C0F6B78B2F299467E5057 /* ImageDetailView.swift */; };
+		076D73198537957ECA5738E8 /* LineArtQuantizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6961535C28AFE344C4F1FA5 /* LineArtQuantizer.swift */; };
 		0A871CF5DA04FA0047C08D43 /* DeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A390336DAD342663FFE74A5E /* DeviceView.swift */; };
 		17318780FB7B82413790CD43 /* TodooCardAdvertisement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534D32E8D8F826DDA36E3146 /* TodooCardAdvertisement.swift */; };
 		1C13E0188D6597810EFD71F3 /* ImageProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27205625A3F960C6CC6FBACB /* ImageProcessor.swift */; };
+		29C981FE1DCA9934B13F9C4D /* Mantis in Frameworks */ = {isa = PBXBuildFile; productRef = CFF93A5E9F5371BBCB8B4EA4 /* Mantis */; };
 		2BE3EC93B435F81BBE354CB8 /* UITestSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = E683369A652CD4E9587CEBFF /* UITestSeed.swift */; };
 		387EDFC75D8F1157AAA3B3F4 /* QuantizationAlgorithmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C97B7E578F540AC4E7364BB /* QuantizationAlgorithmTests.swift */; };
 		45C8C28563B5C99D9C4427AB /* PlatformImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC5F4743EDAF67998CBB279 /* PlatformImage.swift */; };
@@ -19,6 +21,7 @@
 		550E0877C3D34E7783BBA37E /* TransferProgressSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622D75D95146EF117C2BC9B1 /* TransferProgressSheet.swift */; };
 		61C92F0231922CDDCA86AB97 /* TodooCardIOSUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1AB8394432964D03E28C723 /* TodooCardIOSUITests.swift */; };
 		79BF0F7EA6ECA5C40000FB48 /* QuantizationAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941F59064A77D29A566AD1A8 /* QuantizationAlgorithm.swift */; };
+		7CAD219C5FA7D0B2E370D556 /* LineArtQuantizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39BF26F11448288EABE999D3 /* LineArtQuantizerTests.swift */; };
 		83955C9FABDF49D11851DE1C /* ImageLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47F45618DBB461CF800F08D7 /* ImageLibraryView.swift */; };
 		93FBCA337A370FAF897119DC /* SidebarSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B80F3EF53D3715976CA7E0 /* SidebarSection.swift */; };
 		950D7E4964344FF066BC6957 /* TodooCardIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41AAEE8CCAC636BA5A54700 /* TodooCardIOSApp.swift */; };
@@ -56,6 +59,7 @@
 		0EC5F4743EDAF67998CBB279 /* PlatformImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformImage.swift; sourceTree = "<group>"; };
 		19C896E7351C8EACD2E7CE5E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		27205625A3F960C6CC6FBACB /* ImageProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProcessor.swift; sourceTree = "<group>"; };
+		39BF26F11448288EABE999D3 /* LineArtQuantizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineArtQuantizerTests.swift; sourceTree = "<group>"; };
 		47F45618DBB461CF800F08D7 /* ImageLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLibraryView.swift; sourceTree = "<group>"; };
 		490E432B867DA0B7D963F49D /* QuantizedVariantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantizedVariantTests.swift; sourceTree = "<group>"; };
 		534D32E8D8F826DDA36E3146 /* TodooCardAdvertisement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodooCardAdvertisement.swift; sourceTree = "<group>"; };
@@ -74,6 +78,7 @@
 		B1AB8394432964D03E28C723 /* TodooCardIOSUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodooCardIOSUITests.swift; sourceTree = "<group>"; };
 		B3875270781A5A72DF6A8610 /* DeviceScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceScanner.swift; sourceTree = "<group>"; };
 		C61E37AAE6ECE3637E4FC825 /* TodooCardIOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TodooCardIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C6961535C28AFE344C4F1FA5 /* LineArtQuantizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineArtQuantizer.swift; sourceTree = "<group>"; };
 		D1CA98E374AC3920F32EF33F /* LibraryImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryImage.swift; sourceTree = "<group>"; };
 		D679002494B99CCC55D9E104 /* TodooCardIOSTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TodooCardIOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8D2AC8B38AEC8F1CD18FE46 /* TodooCardIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TodooCardIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -81,8 +86,20 @@
 		E683369A652CD4E9587CEBFF /* UITestSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSeed.swift; sourceTree = "<group>"; };
 		EB2E8C97DC8783F949F2EA10 /* ImageLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLibraryTests.swift; sourceTree = "<group>"; };
 		F05D95E5397FA38A608F36DA /* ImageEditConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEditConfiguration.swift; sourceTree = "<group>"; };
+		F1F234DB8231C6A8F05088DF /* Mantis */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Mantis; path = Vendor/Mantis; sourceTree = SOURCE_ROOT; };
 		FF45A121D2978EC9C64957A3 /* TodooCardTransferService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodooCardTransferService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		178D62FECCD42D68BF760AA2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				29C981FE1DCA9934B13F9C4D /* Mantis in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		246E756FB41277CF5F7C6635 /* another-todoo */ = {
@@ -110,6 +127,7 @@
 				B3875270781A5A72DF6A8610 /* DeviceScanner.swift */,
 				5B3A10CE9F0B617F5CDF381A /* ImageLibrary.swift */,
 				27205625A3F960C6CC6FBACB /* ImageProcessor.swift */,
+				C6961535C28AFE344C4F1FA5 /* LineArtQuantizer.swift */,
 				941F59064A77D29A566AD1A8 /* QuantizationAlgorithm.swift */,
 				FF45A121D2978EC9C64957A3 /* TodooCardTransferService.swift */,
 			);
@@ -122,6 +140,7 @@
 				19C896E7351C8EACD2E7CE5E /* Assets.xcassets */,
 				246E756FB41277CF5F7C6635 /* another-todoo */,
 				D644FDE3F6302CC2E54F44DD /* App */,
+				CFD91575F6001620619BFDEA /* Packages */,
 				B46966508C3CFDC870A92D95 /* UITests */,
 				BE3F88457ACB2CFC6E23ACB7 /* Views */,
 				FA44D805D3A287C3198F8517 /* Products */,
@@ -141,6 +160,7 @@
 			children = (
 				9E3469F9FCE817F377232630 /* ControllerPayloadTests.swift */,
 				EB2E8C97DC8783F949F2EA10 /* ImageLibraryTests.swift */,
+				39BF26F11448288EABE999D3 /* LineArtQuantizerTests.swift */,
 				7C97B7E578F540AC4E7364BB /* QuantizationAlgorithmTests.swift */,
 				490E432B867DA0B7D963F49D /* QuantizedVariantTests.swift */,
 				8181CB0BC4401E28CB4F1E8F /* TodooCardAdvertisementTests.swift */,
@@ -172,6 +192,14 @@
 				622D75D95146EF117C2BC9B1 /* TransferProgressSheet.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		CFD91575F6001620619BFDEA /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				F1F234DB8231C6A8F05088DF /* Mantis */,
+			);
+			name = Packages;
 			sourceTree = "<group>";
 		};
 		D644FDE3F6302CC2E54F44DD /* App */ = {
@@ -238,6 +266,7 @@
 			buildPhases = (
 				DC51125FFDD6228E0F70DF63 /* Sources */,
 				8BD039DCF1C5AA621234C9B5 /* Resources */,
+				178D62FECCD42D68BF760AA2 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -245,6 +274,7 @@
 			);
 			name = TodooCardIOS;
 			packageProductDependencies = (
+				CFF93A5E9F5371BBCB8B4EA4 /* Mantis */,
 			);
 			productName = TodooCardIOS;
 			productReference = D8D2AC8B38AEC8F1CD18FE46 /* TodooCardIOS.app */;
@@ -277,6 +307,9 @@
 			);
 			mainGroup = 9146B95F07C655854959E8B6;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				10B2E8DAD71E008A2D1104B3 /* XCLocalSwiftPackageReference "Vendor/Mantis" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FA44D805D3A287C3198F8517 /* Products */;
 			projectDirPath = "";
@@ -307,6 +340,7 @@
 			files = (
 				B1BCEAC13160BAB454BE1F96 /* ControllerPayloadTests.swift in Sources */,
 				B997BAC21AA3F158609B8533 /* ImageLibraryTests.swift in Sources */,
+				7CAD219C5FA7D0B2E370D556 /* LineArtQuantizerTests.swift in Sources */,
 				387EDFC75D8F1157AAA3B3F4 /* QuantizationAlgorithmTests.swift in Sources */,
 				AFB862A204C44EDEBDCDBEC6 /* QuantizedVariantTests.swift in Sources */,
 				E64333D15085B4EA2423FB05 /* TodooCardAdvertisementTests.swift in Sources */,
@@ -334,6 +368,7 @@
 				83955C9FABDF49D11851DE1C /* ImageLibraryView.swift in Sources */,
 				1C13E0188D6597810EFD71F3 /* ImageProcessor.swift in Sources */,
 				50D719CF36F6D92B5865E15E /* LibraryImage.swift in Sources */,
+				076D73198537957ECA5738E8 /* LineArtQuantizer.swift in Sources */,
 				45C8C28563B5C99D9C4427AB /* PlatformImage.swift in Sources */,
 				79BF0F7EA6ECA5C40000FB48 /* QuantizationAlgorithm.swift in Sources */,
 				A93370FDDBD6B69BEF1B9AA6 /* QuantizedVariant.swift in Sources */,
@@ -652,6 +687,20 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		10B2E8DAD71E008A2D1104B3 /* XCLocalSwiftPackageReference "Vendor/Mantis" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/Mantis;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CFF93A5E9F5371BBCB8B4EA4 /* Mantis */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Mantis;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EFDE355F9DB4D01BA51B36FF /* Project object */;
 }

@@ -2,6 +2,9 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import os
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// 管理添加图片的裁剪队列与 payload 编码。
 ///
@@ -96,7 +99,10 @@ final class ImageProcessor: ObservableObject {
     ) async {
         defer { isProcessingAdd = false }
         do {
-            let processed = try Self.render(source, configuration: config)
+            // 成品渲染在后台执行（高分辨率源图的旋转+重采样较重，避免阻塞交互）
+            let processed = try await Task.detached(priority: .userInitiated) {
+                try Self.render(source, configuration: config)
+            }.value
             _ = try await library.add(
                 displayName: name,
                 processedCGImage: processed,
@@ -109,6 +115,45 @@ final class ImageProcessor: ObservableObject {
         }
         advanceAddQueue()
     }
+
+#if canImport(UIKit)
+    /// Mantis 裁剪结果入库（iOS）：重采样 528×792 后走标准入库流程。
+    func confirmCrop(withCropped uiImage: UIImage) {
+        guard isCropping, let library else { return }
+        let name = stagedDisplayName
+        isCropping = false
+        isProcessingAdd = true
+        Task { [weak self, library] in
+            await self?.processCroppedAdd(uiImage: uiImage, displayName: name, library: library)
+        }
+    }
+
+    private func processCroppedAdd(
+        uiImage: UIImage,
+        displayName name: String,
+        library: ImageLibrary
+    ) async {
+        defer { isProcessingAdd = false }
+        do {
+            let processed = try await Task.detached(priority: .userInitiated) {
+                guard let source = PlatformImageIO.cgImage(from: uiImage) else {
+                    throw ImageProcessorError.renderFailed
+                }
+                return try Self.resample(source, toWidth: 528, toHeight: 792)
+            }.value
+            _ = try await library.add(
+                displayName: name,
+                processedCGImage: processed,
+                configuration: configuration
+            )
+            logger.info("已入库：\(name, privacy: .public)")
+        } catch {
+            logger.error("入库失败：\(error.localizedDescription, privacy: .public)")
+            setErrorMessage("入库失败：\(error.localizedDescription)")
+        }
+        advanceAddQueue()
+    }
+#endif
 
     /// 取消当前裁剪：该图片不入库，队列继续下一张。
     func cancelCrop() {
@@ -148,18 +193,29 @@ final class ImageProcessor: ObservableObject {
     }
 
     /// 按当前配置渲染裁剪成品预览（仅添加队列期间可用）。
-    func renderedStagedPreview() -> PlatformImage? {
+    /// 后台渲染 528×792 成品预览（不阻塞主线程）；配置在调用时快照。
+    func renderedStagedPreviewAsync() async -> PlatformImage? {
         guard let source = stagedSource else { return nil }
-        guard let rendered = try? Self.render(source, configuration: configuration) else { return nil }
-        return PlatformImageIO.image(from: rendered)
+        let configuration = self.configuration
+        return await Task.detached(priority: .userInitiated) {
+            guard let rendered = try? Self.render(source, configuration: configuration) else { return nil }
+            return PlatformImageIO.image(from: rendered)
+        }.value
     }
 
     private static func decodeImage(at url: URL) throws -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
-        return image
+        // 应用 EXIF 方向（iPhone 照片常见 orientation=6）：否则解码位图与用户
+        // 预期的显示方向相差 90°/180°。带 transform 的 thumbnail API 可靠应用方向。
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 4096
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     func makeControllerPayload(for image: PlatformImage) async throws -> Data {
@@ -312,12 +368,56 @@ final class ImageProcessor: ObservableObject {
         context.fill(CGRect(x: 0, y: 0, width: targetWidth, height: targetHeight))
         context.interpolationQuality = .high
 
+        let cropRect = cropGeometry(
+            sourceSize: CGSize(width: rotated.width, height: rotated.height),
+            configuration: configuration
+        )
+        context.draw(rotated.cropping(to: cropRect) ?? rotated, in: CGRect(
+            x: 0,
+            y: 0,
+            width: targetWidth,
+            height: targetHeight
+        ))
+
+        guard let result = context.makeImage() else {
+            throw ImageProcessorError.renderFailed
+        }
+        return result
+    }
+
+    /// 重采样到目标像素尺寸（内容不变，仅改变画布尺寸）。
+    nonisolated static func resample(_ image: CGImage, toWidth: Int, toHeight: Int) throws -> CGImage {
+        guard let context = CGContext(
+            data: nil,
+            width: toWidth,
+            height: toHeight,
+            bitsPerComponent: 8,
+            bytesPerRow: toWidth * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw ImageProcessorError.renderFailed
+        }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: toWidth, height: toHeight))
+        guard let result = context.makeImage() else {
+            throw ImageProcessorError.renderFailed
+        }
+        return result
+    }
+
+    /// 裁剪矩形几何（旋转后源图坐标系）：按 2:3 取景比例、缩放与偏移计算。
+    /// render() 与 iOS 裁剪画布的实时叠加层共用此几何，保证两者视觉一致。
+    nonisolated static func cropGeometry(
+        sourceSize: CGSize,
+        configuration: ImageEditConfiguration
+    ) -> CGRect {
         let cropRatio: CGFloat = 2.0 / 3.0
         var cropWidth: CGFloat
         var cropHeight: CGFloat
 
-        let sourceWidth = CGFloat(rotated.width)
-        let sourceHeight = CGFloat(rotated.height)
+        let sourceWidth = sourceSize.width
+        let sourceHeight = sourceSize.height
         let sourceRatio = sourceWidth / sourceHeight
 
         if sourceRatio > cropRatio {
@@ -337,22 +437,18 @@ final class ImageProcessor: ObservableObject {
         let centerY = (1 - CGFloat(configuration.verticalOffset)) * sourceHeight
         let cropX = max(0, min(sourceWidth - cropWidth, centerX - cropWidth / 2))
         let cropY = max(0, min(sourceHeight - cropHeight, centerY - cropHeight / 2))
-        context.draw(rotated.cropping(to: CGRect(
-            x: cropX,
-            y: cropY,
-            width: cropWidth,
-            height: cropHeight
-        )) ?? rotated, in: CGRect(
-            x: 0,
-            y: 0,
-            width: targetWidth,
-            height: targetHeight
-        ))
+        return CGRect(x: cropX, y: cropY, width: cropWidth, height: cropHeight)
+    }
 
-        guard let result = context.makeImage() else {
-            throw ImageProcessorError.renderFailed
+    /// 实时预览几何：旋转后源图尺寸 + 当前配置的裁剪矩形（供 GPU 叠加层做变换）。
+    func stagedCropGeometry() -> (rotatedSize: CGSize, cropRect: CGRect)? {
+        guard let original = originalPreview,
+              let cgImage = PlatformImageIO.cgImage(from: original) else {
+            return nil
         }
-        return result
+        let rotatedSize = CGSize(width: cgImage.width, height: cgImage.height)
+        let cropRect = Self.cropGeometry(sourceSize: rotatedSize, configuration: configuration)
+        return (rotatedSize, cropRect)
     }
 
     nonisolated private static func rotate(_ image: CGImage, degrees: Int) throws -> CGImage {
@@ -409,7 +505,7 @@ final class ImageProcessor: ObservableObject {
             height: image.height,
             bitsPerComponent: 8,
             bytesPerRow: image.width * 4,
-            space: colorSpace,
+            space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
             throw ImageProcessorError.renderFailed
@@ -423,10 +519,22 @@ final class ImageProcessor: ObservableObject {
         return result
     }
 
-    /// 六色量化（可选误差扩散抖动）。纯像素计算，可在任意线程执行。
-    nonisolated static func computeQuantized(_ image: CGImage, algorithm: QuantizationAlgorithm) throws -> CGImage {
-        let width = image.width
-        let height = image.height
+
+    /// 六色量化（风格化前置 + 可选误差扩散抖动）。纯像素计算，可在任意线程执行。
+    nonisolated static func computeQuantized(
+        _ image: CGImage,
+        algorithm: QuantizationAlgorithm,
+        prePass: QuantizationPrePass = .identity
+    ) throws -> CGImage {
+        let input: CGImage
+        switch prePass {
+        case .identity:
+            input = image
+        case .lineArt:
+            input = try LineArtQuantizer.extract(image)
+        }
+        let width = input.width
+        let height = input.height
 
         guard let sourceContext = CGContext(
             data: nil,
@@ -439,7 +547,7 @@ final class ImageProcessor: ObservableObject {
         ) else {
             throw ImageProcessorError.renderFailed
         }
-        sourceContext.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        sourceContext.draw(input, in: CGRect(x: 0, y: 0, width: width, height: height))
         guard let sourceData = sourceContext.makeImage(),
               let dataProvider = sourceData.dataProvider,
               let cfData = dataProvider.data,

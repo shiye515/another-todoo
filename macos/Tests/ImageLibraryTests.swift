@@ -48,11 +48,14 @@ final class ImageLibraryTests: XCTestCase {
             processedCGImage: sampleCGImage(),
             configuration: .todooCard528x792
         )
+        await library.generateVariants(for: first)
         let second = try await library.add(
             displayName: "B",
             processedCGImage: sampleCGImage(red: 1, green: 1, blue: 1),
             configuration: .todooCard528x792
         )
+        await library.generateVariants(for: first)
+        await library.generateVariants(for: second)
         XCTAssertNotEqual(first.id, second.id)
         XCTAssertEqual(library.entries.count, 2)
         XCTAssertEqual(library.entries.map(\.displayName), ["A", "B"])
@@ -66,6 +69,7 @@ final class ImageLibraryTests: XCTestCase {
                     FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent(fileName).path),
                     "缺少 \(fileName)"
                 )
+        await library.generateVariants(for: second)
             }
         }
     }
@@ -73,11 +77,14 @@ final class ImageLibraryTests: XCTestCase {
     func testRemoveOnlyTargetEntry() async throws {
         let library = makeLibrary()
         let first = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: first)
+        await library.generateVariants(for: first)
         let second = try await library.add(
             displayName: "B",
             processedCGImage: sampleCGImage(red: 1, green: 1, blue: 1),
             configuration: .todooCard528x792
         )
+        await library.generateVariants(for: second)
 
         library.remove(first)
 
@@ -90,6 +97,8 @@ final class ImageLibraryTests: XCTestCase {
     func testReloadPersistsEntries() async throws {
         let library = makeLibrary()
         let added = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: added)
+        await library.generateVariants(for: added)
 
         // 模拟重启：同目录的新实例
         let reloaded = makeLibrary()
@@ -104,6 +113,8 @@ final class ImageLibraryTests: XCTestCase {
     func testMissingProcessedDropsEntryAndCleansManifest() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
 
         // 手动删除成品文件
         try FileManager.default.removeItem(at: entryDirectory(entry).appendingPathComponent("processed.png"))
@@ -121,6 +132,8 @@ final class ImageLibraryTests: XCTestCase {
     func testMissingQuantizedRegenerated() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
 
         // 删除两个量化图
         try FileManager.default.removeItem(at: entryDirectory(entry).appendingPathComponent("quantized.png"))
@@ -137,9 +150,31 @@ final class ImageLibraryTests: XCTestCase {
         XCTAssertFalse(reloaded.variantFilesMissing(reloaded.entries[0]))
     }
 
+    func testLegacyEntryHealsLineartVariant() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
+
+        // 模拟注册表加入 lineart 之前创建的旧条目：该变体文件缺失
+        try FileManager.default.removeItem(at: entryDirectory(entry).appendingPathComponent("lineart.png"))
+        XCTAssertTrue(library.variantFilesMissing(entry))
+
+        let reloaded = makeLibrary()
+        reloaded.loadFromDisk()
+        await reloaded.regenerateMissingVariantImages()
+
+        XCTAssertFalse(reloaded.variantFilesMissing(reloaded.entries[0]))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: entryDirectory(entry).appendingPathComponent("lineart.png").path
+        ), "旧条目应自愈补建 lineart 变体")
+    }
+
     func testRequantizeOverwritesPersistedCopies() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let quantizedURL = entryDirectory(entry).appendingPathComponent("quantized.png")
 
         let before = try Data(contentsOf: quantizedURL)
@@ -153,6 +188,8 @@ final class ImageLibraryTests: XCTestCase {
     func testRequantizeVariantOnlyOverwritesThatVariant() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let quantizedURL = entryDirectory(entry).appendingPathComponent("quantized.png")
         let ditheredURL = entryDirectory(entry).appendingPathComponent("dithered.png")
         let junk = Data("junk".utf8)
@@ -170,6 +207,8 @@ final class ImageLibraryTests: XCTestCase {
     func testRequantizeAllOverwritesAllVariants() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let junk = Data("junk".utf8)
         for variant in QuantizedVariant.implemented {
             try junk.write(to: entryDirectory(entry).appendingPathComponent(variant.fileName))
@@ -189,6 +228,8 @@ final class ImageLibraryTests: XCTestCase {
     func testMissingSingleVariantFileRegenerated() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let quantizedURL = entryDirectory(entry).appendingPathComponent("quantized.png")
         let before = try Data(contentsOf: quantizedURL)
         try FileManager.default.removeItem(at: entryDirectory(entry).appendingPathComponent("dithered.png"))
@@ -217,6 +258,8 @@ final class ImageLibraryTests: XCTestCase {
     func testLegacyManifestWithoutSelectionDecodesUnselected() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
 
         // 重写为旧格式 manifest（无 selectedVariantID 字段）
         try writeManifestJSON("""
@@ -234,6 +277,8 @@ final class ImageLibraryTests: XCTestCase {
     func testUnknownOrPlannedVariantSelectionClearedOnLoad() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let base = """
         [{"id":"\(entry.id.uuidString)","displayName":"A","addedAt":"2026-11-25T10:00:00Z","selectedVariantID":"%@","configuration":{"targetWidth":528,"targetHeight":792,"rotationDegrees":0,"cropMode":"按目标比例","zoom":1,"horizontalOffset":0.5,"verticalOffset":0.5,"ditheringEnabled":true}}]
         """
@@ -250,6 +295,8 @@ final class ImageLibraryTests: XCTestCase {
     func testVariantSelectionPersistsAcrossReload() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
         let floyd = try XCTUnwrap(QuantizedVariant.implementedVariant(withID: "floyd"))
         // 规划中变体（自造样例）不可选中
         let planned = QuantizedVariant(
@@ -259,7 +306,8 @@ final class ImageLibraryTests: XCTestCase {
             summary: "",
             isPlanned: true,
             fileName: "future.png",
-            algorithm: .atkinson
+            algorithm: .atkinson,
+            prePass: .identity
         )
 
         library.selectVariant(planned, for: entry)

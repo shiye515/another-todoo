@@ -1,8 +1,7 @@
 import PhotosUI
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// 图片页：图片库列表（资产管理）+ 入库（照片/文件导入 → 裁剪）。
+/// 图片页：图片库列表（资产管理）+ 入库（照片选择 → 裁剪）。
 /// 点击条目进入详情页（成品图 + 量化预览 + 发送）。
 struct ImageLibraryView: View {
     @ObservedObject var processor: ImageProcessor
@@ -10,8 +9,6 @@ struct ImageLibraryView: View {
     @ObservedObject var transferService: TodooCardTransferService
 
     @State private var photoItems: [PhotosPickerItem] = []
-    @State private var isImportingFiles = false
-    @State private var isShowingAddOptions = false
     @State private var isPickingPhotos = false
 
     var body: some View {
@@ -41,21 +38,12 @@ struct ImageLibraryView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        isShowingAddOptions = true
+                        isPickingPhotos = true
                     } label: {
                         Label("添加图片", systemImage: "plus")
                     }
                     .disabled(processor.isCropping || processor.isProcessingAdd)
                 }
-            }
-            .confirmationDialog("添加图片", isPresented: $isShowingAddOptions, titleVisibility: .visible) {
-                Button("从照片选择") {
-                    isPickingPhotos = true
-                }
-                Button("从文件导入") {
-                    isImportingFiles = true
-                }
-                Button("取消", role: .cancel) {}
             }
             .photosPicker(
                 isPresented: $isPickingPhotos,
@@ -63,15 +51,6 @@ struct ImageLibraryView: View {
                 maxSelectionCount: 20,
                 matching: .images
             )
-            .fileImporter(
-                isPresented: $isImportingFiles,
-                allowedContentTypes: [.image],
-                allowsMultipleSelection: true
-            ) { result in
-                if case .success(let urls) = result {
-                    importFiles(urls)
-                }
-            }
             .onChange(of: photoItems) { items in
                 guard !items.isEmpty else { return }
                 let picked = items
@@ -144,30 +123,6 @@ struct ImageLibraryView: View {
     }
 
     // MARK: - 导入
-
-    /// 文件导入：复制进临时目录后再进入裁剪队列（避免安全作用域失效）。
-    private func importFiles(_ urls: [URL]) {
-        var copied: [URL] = []
-        let temporary = FileManager.default.temporaryDirectory
-        for url in urls {
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer {
-                if accessing {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-            let target = temporary
-                .appendingPathComponent("import-\(UUID().uuidString)")
-                .appendingPathExtension(url.pathExtension.isEmpty ? "png" : url.pathExtension)
-            do {
-                try FileManager.default.copyItem(at: url, to: target)
-                copied.append(target)
-            } catch {
-                processor.setErrorMessage("无法读取图片 \(url.lastPathComponent)，已跳过")
-            }
-        }
-        processor.beginAdd(urls: copied)
-    }
 
     /// 照片导入：写入临时文件后进入裁剪队列。
     private func importPhotos(_ items: [PhotosPickerItem]) {

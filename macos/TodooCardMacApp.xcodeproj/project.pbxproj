@@ -10,6 +10,7 @@
 		066961D3CEEC128E21F65190 /* QuantizationAlgorithmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C66D9228DE505C288424214 /* QuantizationAlgorithmTests.swift */; };
 		08927117CAD6DB842AB9617F /* TodooCardMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115114919A68ED8A5767F11B /* TodooCardMacApp.swift */; };
 		0D7F121E7FDE9A8C22D689D5 /* QuantizedVariant.swift in Sources */ = {isa = PBXBuildFile; fileRef = A06D13889BD45C685E88A678 /* QuantizedVariant.swift */; };
+		1F415D6C8AAC353762F9A89C /* LineArtQuantizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D81A80A68253257E1D0D44A /* LineArtQuantizer.swift */; };
 		24EFFF8CA5E9931703177611 /* CropSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5992268E3B53B01F6884A5A3 /* CropSheetView.swift */; };
 		2DC5305A0B8224CC26367181 /* DetailPlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2297B63F69E914D7F7D47C2E /* DetailPlaceholderView.swift */; };
 		3FBBB9D4DA5E55FBEA948E8F /* TransferProgressSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F85362EF20D5358B981F88 /* TransferProgressSheet.swift */; };
@@ -22,6 +23,7 @@
 		6391B60BC38A56CB2BB920C7 /* ImageDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32EF1C502525395A1619786B /* ImageDetailView.swift */; };
 		6B295CA61677C1DDCEC90448 /* TodooCardAdvertisement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E66BE80F0E6B6CF168BA89 /* TodooCardAdvertisement.swift */; };
 		6DDB70E31DC1A9DBB7022971 /* PlatformImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3AC3FAC8618F7D795176C51 /* PlatformImage.swift */; };
+		717E2E9FBD9CD01D6EA7C157 /* LineArtQuantizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802668EBCDE6467990793F14 /* LineArtQuantizerTests.swift */; };
 		84FB617EC68164B12DEE51CE /* TodooCardDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 766A86BD2EE9E25DEC06DF5F /* TodooCardDevice.swift */; };
 		86EF64EF5137A3F4FCDE8267 /* QuantizedVariantTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3EF53414DF59A8DD5B5EE82 /* QuantizedVariantTests.swift */; };
 		8A8190E3CCFFEC9B1C32335A /* DeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90EBFC2E8790122AC40F65E /* DeviceView.swift */; };
@@ -68,11 +70,13 @@
 		76DD26358EBB26B25B59DC8B /* SidebarSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarSection.swift; sourceTree = "<group>"; };
 		7C66D9228DE505C288424214 /* QuantizationAlgorithmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantizationAlgorithmTests.swift; sourceTree = "<group>"; };
 		7CA6D6CC88492FCC4D4D55E9 /* ImageProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProcessor.swift; sourceTree = "<group>"; };
+		802668EBCDE6467990793F14 /* LineArtQuantizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineArtQuantizerTests.swift; sourceTree = "<group>"; };
 		81EBFE37A9351D7BCF0FC8B0 /* DeviceScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceScanner.swift; sourceTree = "<group>"; };
 		81F85362EF20D5358B981F88 /* TransferProgressSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferProgressSheet.swift; sourceTree = "<group>"; };
 		82AEED8BABCE8DC4882AD214 /* TodooCardMacAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TodooCardMacAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9140B83243035A3EC473EC4A /* TodooCardTransferService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodooCardTransferService.swift; sourceTree = "<group>"; };
 		94E66BE80F0E6B6CF168BA89 /* TodooCardAdvertisement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodooCardAdvertisement.swift; sourceTree = "<group>"; };
+		9D81A80A68253257E1D0D44A /* LineArtQuantizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineArtQuantizer.swift; sourceTree = "<group>"; };
 		A04D675952FB7ED9180D2C33 /* ControllerPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerPayloadTests.swift; sourceTree = "<group>"; };
 		A06D13889BD45C685E88A678 /* QuantizedVariant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantizedVariant.swift; sourceTree = "<group>"; };
 		A90EBFC2E8790122AC40F65E /* DeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceView.swift; sourceTree = "<group>"; };
@@ -160,6 +164,7 @@
 				81EBFE37A9351D7BCF0FC8B0 /* DeviceScanner.swift */,
 				FAC626CEEDCEE8648F066718 /* ImageLibrary.swift */,
 				7CA6D6CC88492FCC4D4D55E9 /* ImageProcessor.swift */,
+				9D81A80A68253257E1D0D44A /* LineArtQuantizer.swift */,
 				42E06CC8D096AEA5308D9417 /* QuantizationAlgorithm.swift */,
 				9140B83243035A3EC473EC4A /* TodooCardTransferService.swift */,
 			);
@@ -172,6 +177,7 @@
 				A04D675952FB7ED9180D2C33 /* ControllerPayloadTests.swift */,
 				4EBACA5561E17AA03A49ED94 /* HorizontalWheelScrollSupportTests.swift */,
 				DE6D8664D62CBA850C2C9CA4 /* ImageLibraryTests.swift */,
+				802668EBCDE6467990793F14 /* LineArtQuantizerTests.swift */,
 				7C66D9228DE505C288424214 /* QuantizationAlgorithmTests.swift */,
 				F3EF53414DF59A8DD5B5EE82 /* QuantizedVariantTests.swift */,
 				1E9368C1B53BE56D87F53B16 /* TodooCardAdvertisementTests.swift */,
@@ -281,6 +287,7 @@
 				575CF6DB399130A9ED519660 /* ImageProcessor.swift in Sources */,
 				F527D4535B7A699DFA4582E4 /* ImageView.swift in Sources */,
 				5675D563B65697E7CB7E8462 /* LibraryImage.swift in Sources */,
+				1F415D6C8AAC353762F9A89C /* LineArtQuantizer.swift in Sources */,
 				6DDB70E31DC1A9DBB7022971 /* PlatformImage.swift in Sources */,
 				519AEE97B3C51192FC8A501B /* QuantizationAlgorithm.swift in Sources */,
 				0D7F121E7FDE9A8C22D689D5 /* QuantizedVariant.swift in Sources */,
@@ -301,6 +308,7 @@
 				5804BC73F2F6752B9F21A78B /* ControllerPayloadTests.swift in Sources */,
 				FDA4E776A0A73481EC1FA01C /* HorizontalWheelScrollSupportTests.swift in Sources */,
 				AC8351F19A87A1CACCF19DB8 /* ImageLibraryTests.swift in Sources */,
+				717E2E9FBD9CD01D6EA7C157 /* LineArtQuantizerTests.swift in Sources */,
 				066961D3CEEC128E21F65190 /* QuantizationAlgorithmTests.swift in Sources */,
 				86EF64EF5137A3F4FCDE8267 /* QuantizedVariantTests.swift in Sources */,
 				F82106E76612B581EDC90C0D /* TodooCardAdvertisementTests.swift in Sources */,
