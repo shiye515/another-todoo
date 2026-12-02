@@ -1,0 +1,124 @@
+====================================================================================================
+QUERY: Ostromoukhov 2001, error diffusion with variable coefficients
+  lookup doi: 10.1145/383259.383326 | title: A simple and efficient error diffusion algorithm
+  [OpenAlex] ok
+  via: OpenAlex | https://openalex.org/W2159978942
+  title: A simple and efficient error-diffusion algorithm
+  authors: Victor Ostromoukhov
+  year: 2001 | venue: ACM SIGGRAPH Conference (SIGGRAPH) | doi: https://doi.org/10.1145/383259.383326
+  abstract (989 chars): In this contribution, we introduce a new error-diffusion scheme that produces higher quality results. The algorithm is faster than the universally used Floyd-Steinberg algorithm, while maintaining its original simplicity. The efficiency of our algorithm is based on a deliberately restricted choice of the distribution coefficients. Its pleasing nearly artifact-free behavior is due to the off-line minimization process applied to the basic algorithm's parameters (distribution coefficients). This minimization brings the Fourier spectra of the selected key intensity levels as close as possible to the corresponding “blue noise” spectra. The continuity of the algorithm's behavior across the full range of intensity levels is achieved thanks to smooth interpolation between the distribution coefficients corresponding to key levels. This algorithm is applicable in a wide range of computer graphics applications, where a color quantization algorithm with good visual properties is needed.
+====================================================================================================
+QUERY: Chang, Alain, Ostromoukhov 2009, structure-aware error diffusion
+  lookup doi: 10.1145/1618452.1618508 | title: Structure-aware error diffusion
+  [OpenAlex] ok
+  via: OpenAlex | https://openalex.org/W1995866471
+  title: Structure-aware error diffusion
+  authors: Jianghao Chang, Benoît Alain, Victor Ostromoukhov
+  year: 2009 | venue: ACM Transactions on Graphics | doi: https://doi.org/10.1145/1618452.1618508
+  abstract (1441 chars): We present an original error-diffusion method which produces visually pleasant halftone images while preserving fine details and visually identifiable structures present in the original images. Our method is conceptually simple and computationally efficient. The source image is analyzed, and its local frequency content is detected. The main component of the frequency content (main frequency, orientation and contrast) serve as lookup table indices to a pre-calculated database of modifications to a standard error diffusion. The modifications comprise threshold modulation and variation of error-diffusion coefficients. The whole system is calibrated in such a way that the produced halftone images are visually close to the original images (patches of constant intensity, patches containing sinusoidal waves of different frequencies/orientations/contrasts, as well as natural images of different origins). Our system produces images of visual quality comparable to that presented in [Pang et al. 2008], but much faster. When processing typical images of linear size of several hundreds of pixels, our error-diffusion system is two to three orders of magnitude faster than [Pang et al. 2008]. Thanks to its speed combined with high visual quality, our error-diffusion algorithm can be used in many practical applications which may require digital halftoning: printing, visualization, geometry processing, various sampling techniques, etc.
+====================================================================================================
+QUERY: Heckbert, color image quantization for frame buffer display
+  lookup doi: 10.1145/800250.807292 | title: Color image quantization for frame buffer display
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 404: Not Found
+  [Crossref] crossref error: HTTP Error 404: Not Found
+  -> NOTHING FOUND
+====================================================================================================
+QUERY: Ulichney 1993, void-and-cluster
+  lookup doi: 10.1117/12.152707 | title: The void-and-cluster method for dither array generation
+  [OpenAlex] ok
+  via: OpenAlex | https://openalex.org/W2005010120
+  title: Void-and-cluster method for dither array generation
+  authors: Robert A. Ulichney
+  year: 1993 | venue: Proceedings of SPIE, the International Society for Optical Engineering/Proceedings of SPIE | doi: https://doi.org/10.1117/12.152707
+  abstract (864 chars): Halftoning to two or more levels by means of ordered dither has always been attractive because of its speed and simplicity. However, the so-called recursive tessellation arrays in wide use suffer from strong periodic structure that imparts an unnatural appearance to resulting images. A new method for generating homogeneous ordered dither arrays is presented. A dither array is built by looking for voids and clusters in the intermediate patterns and relaxing them to optimize isotropy. While the method can be used for strikingly high quality artifact-free dithering with relatively small arrays, it is quite general; with different initial conditions the familiar recursive tessellation arrays can be built. This paper presents the algorithm for generating such arrays. Example images are compared with other ordered dither and error diffusion-based techniques.
+====================================================================================================
+QUERY: Oztireli & Gross 2015, perceptually based image downscaling
+  lookup doi: - | title: Perceptually based image downscaling
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1109/icip.2000.901002
+  title: Perceptually based image comparison
+  authors: D. Tompa, J. Morton, E. Jernigan
+  year: None | venue: Proceedings 2000 International Conference on Image Processing (Cat. No.00CH37101) | doi: 10.1109/icip.2000.901002
+  abstract (0 chars): (none returned by any API)
+====================================================================================================
+QUERY: Weber et al. 2016, detail-preserving image downscaling
+  lookup doi: - | title: Rapid, detail-preserving image downscaling
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1145/2980179.2980239
+  title: Rapid, detail-preserving image downscaling
+  authors: Nicolas Weber, Michael Waechter, Sandra C. Amend, Stefan Guthe, Michael Goesele
+  year: 2016 | venue: ACM Transactions on Graphics | doi: 10.1145/2980179.2980239
+  abstract (577 chars): <jats:p>Image downscaling is arguably the most frequently used image processing tool. We present an algorithm based on convolutional filters where input pixels contribute more to the output image the more their color deviates from their local neighborhood, which preserves visually important details. In a user study we verify that users prefer our results over related work. Our efficient GPU implementation works in real-time when downscaling images from 24 M to 70 k pixels. Further, we demonstrate empirically that our method can be successfully applied to videos.</jats:p>
+====================================================================================================
+QUERY: Germer et al., pixelated image abstraction
+  lookup doi: - | title: Pixelated image abstraction
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1016/j.cag.2012.12.007
+  title: Pixelated image abstraction with integrated user constraints
+  authors: Timothy Gerstner, Doug DeCarlo, Marc Alexa, Adam Finkelstein, Yotam Gingold, Andrew Nealen
+  year: 2013 | venue: Computers &amp; Graphics | doi: 10.1016/j.cag.2012.12.007
+  abstract (0 chars): (none returned by any API)
+====================================================================================================
+QUERY: Han et al. 2018, deep unsupervised pixelization
+  lookup doi: - | title: Deep unsupervised pixelization
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1145/3272127.3275082
+  title: Deep unsupervised pixelization
+  authors: Chu Han, Qiang Wen, Shengfeng He, Qianshu Zhu, Yinjie Tan, Guoqiang Han, Tien-Tsin Wong
+  year: 2018 | venue: ACM Transactions on Graphics | doi: 10.1145/3272127.3275082
+  abstract (1760 chars): <jats:p>
+            In this paper, we present a novel unsupervised learning method for pixelization. Due to the difficulty in creating pixel art, preparing the paired training data for supervised learning is impractical. Instead, we propose an unsupervised learning framework to circumvent such difficulty. We leverage the dual nature of the pixelization and depixelization, and model these two tasks in the same network in a bi-directional manner with the input itself as training supervision. These two tasks are modeled as a cascaded network which consists of three stages for different purposes.
+            <jats:italic>GridNet</jats:italic>
+            transfers the input image into multi-scale grid-structured images with different aliasing effects.
+            <jats:italic>PixelNet</jats:italic>
+            associated with
+            <jats:italic>GridNet</jats:italic>
+            to synthesize pixel arts with sharp edges and perceptually optimal local structures.
+            <jats:italic>DepixelNet</jats:italic>
+            connects the previous network and aims to recover the pixelized result to the original image. For the sake of unsupervised learning, the mirror loss is proposed to hold the reversibility of feature representations in the process. In addition, adversarial, L1, and gradient losses are involved in the network to obtain pixel arts by retaining color correctness and smoothness. We show that our technique can synthesize crisper and perceptually more appropriate pixel arts than state-of-the-art image downscaling methods. We evaluate the proposed method with extensive experiments on many images. The proposed method outperforms state-of-the-art methods in terms of visual quality and user preference.
+          </jats:p>
+====================================================================================================
+QUERY: Shih et al. 2019, pixelization and crystallization
+  lookup doi: - | title: Pixelization and crystallization of images and videos
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] crossref: no matching result
+  -> NOTHING FOUND
+====================================================================================================
+QUERY: Knuth 1987, digital halftones by dot diffusion
+  lookup doi: - | title: Digital halftones by dot diffusion
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1145/35039.35040
+  title: Digital halftones by dot diffusion
+  authors: Donald E. Knuth
+  year: 1987 | venue: ACM Transactions on Graphics | doi: 10.1145/35039.35040
+  abstract (584 chars): <jats:p>This paper describes a technique for approximating real-valued pixels by two-valued pixels. The new method, called dot diffusion, appears to avoid some deficiencies of other commonly used techniques. It requires approximately the same total number of arithmetic operations as the Floyd-Steinberg method of adaptive grayscale, and it is well suited to parallel computation; but it requires more buffers and more complex program logic than other methods when implemented sequentially. A “smooth” variant of the method may prove to be useful in high-resolution printing.</jats:p>
+====================================================================================================
+QUERY: Mitsa & Parker 1992, blue-noise mask
+  lookup doi: - | title: Digital halftoning technique using a blue-noise mask
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] ok
+  via: Crossref | https://doi.org/10.1364/josaa.9.001920
+  title: Digital halftoning technique using a blue-noise mask
+  authors: Theophano Mitsa, Kevin J. Parker
+  year: 1992 | venue: Journal of the Optical Society of America A | doi: 10.1364/josaa.9.001920
+  abstract (0 chars): (none returned by any API)
+====================================================================================================
+QUERY: Zhou & Fang 2003, green-noise error diffusion
+  lookup doi: - | title: Green-noise digital halftoning with dither array
+  [OpenAlex] openalex error: HTTP Error 404: Not Found
+  [Semantic Scholar] semantic scholar error: HTTP Error 429: 
+  [Crossref] crossref: no matching result
+  -> NOTHING FOUND

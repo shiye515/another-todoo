@@ -1,0 +1,146 @@
+key	title	url	grade
+C-1	Wikipedia — "Atkinson dithering"	https://en.wikipedia.org/wiki/Atkinson_dithering	社区线索笔记
+C-10	GPUImage — GPUImagePixellateFilter.m（raw 源码）	https://raw.githubusercontent.com/BradLarson/GPUImage/master/framework/Source/GPUImagePixellateFilter.m	社区线索笔记
+C-12	Adobe helpx — "Color modes"（发布 2023-05-24）	https://helpx.adobe.com/photoshop/using/color-modes.html	社区线索笔记
+C-13	Peter Me — "Building an epaper laptop: Dithering"	https://peterme.net/building-an-epaper-laptop-dithering.html	社区线索笔记
+C-14	Ask HN — "Will there ever be a E Ink Photo Frame?"（2021-11-29）	https://hn.algolia.com/api/v1/items/29377744	社区线索笔记
+C-16	Adobe helpx — "Convert between color modes"（更新 2024-07-18）	https://helpx.adobe.com/photoshop/using/converting-color-modes.html	社区线索笔记
+C-17	HN 讨论 "Responsive Pixel Art"（2016-03-09，122 评论）	https://hn.algolia.com/api/v1/items/11253649	社区线索笔记
+C-2	beyondloom — "Atkinson Dither"（作者据 [1] 记为 John Earnest）	https://beyondloom.com/blog/dither.html	社区线索笔记
+C-3	Surma — "Ditherpunk"（2021-01-04）	https://surma.dev/things/ditherpunk/	社区线索笔记
+C-4	Windell Oskay, Evil Mad Scientist Laboratories — "Atkinson Dithering, Live in Processing"（2012-11-14）	https://www.evilmadscientist.com/2012/dithering/	社区线索笔记
+C-5	FontLab blog — "Dithering, ditherpunk and Bill Atkinson"（URL 路径含 2026/03/24）	https://blog.fontlab.com/2026/03/24/dithering-ditherpunk-and-bill-atkinson	社区线索笔记
+C-6	Andy Hertzfeld, folklore.org — "MacPaint Evolution"	https://www.folklore.org/MacPaint_Evolution.html	社区线索笔记
+C-7	HN Algolia 搜索 API（Atkinson 查询）	https://hn.algolia.com/api/v1/search?query=atkinson%20dithering&tags=story&hitsPerPage=12	社区线索笔记
+C-8	HN 讨论 "Convert photos to Atkinson dithering"（2025-06-07）	https://hn.algolia.com/api/v1/items/44212446	社区线索笔记
+C-9	HN 讨论 "Atkinson Dithering (2021)"（2024-06-20，104 评论）	https://hn.algolia.com/api/v1/items/40739710	社区线索笔记
+C-§2.1	研究笔记小节 C-§2.1：2.1	https://lospec.com/articles	本地研究笔记
+C-§2.2	研究笔记小节 C-§2.2：2.2	(小节无 URL，见笔记)	本地研究笔记
+C-§2.5	研究笔记小节 C-§2.5：2.5	(小节无 URL，见笔记)	本地研究笔记
+C-§2.6	研究笔记小节 C-§2.6：2.6	https://raw.githubusercontent.com/astropulse/pixelart/main/README.md	本地研究笔记
+C-§2.7	研究笔记小节 C-§2.7：2.7	(小节无 URL，见笔记)	本地研究笔记
+C-§4.2	研究笔记小节 C-§4.2：4.2	(小节无 URL，见笔记)	本地研究笔记
+C-§R3	研究笔记小节 C-§R3：2.3	(小节无 URL，见笔记)	本地研究笔记
+D-1	Wikipedia (en), *Floyd–Steinberg dithering*	https://en.wikipedia.org/wiki/Floyd%E2%80%93Steinberg_dithering	研究笔记（论文 / 一手网页 / 书目）
+D-1.11	研究笔记小节 D-1.11：1.11 dot diffusion	(小节无 URL，见笔记)	本地研究笔记
+D-1.2	研究笔记小节 D-1.2：1.2 Jarvis	(小节无 URL，见笔记)	本地研究笔记
+D-1.7	研究笔记小节 D-1.7：1.7 误差截断	(小节无 URL，见笔记)	本地研究笔记
+D-10	Heckbert 1982（Crossref）	https://doi.org/10.1145/965145.801294	研究笔记（论文 / 一手网页 / 书目）
+D-12	Mitsa & Parker（Crossref）	https://doi.org/10.1364/josaa.9.001920	研究笔记（论文 / 一手网页 / 书目）
+D-14	Damera-Venkata & Evans 2001（Crossref）	https://doi.org/10.1109/83.951540	研究笔记（论文 / 一手网页 / 书目）
+D-17	Gervautz & Purgathofer（Crossref）	https://doi.org/10.1016/b978-0-08-050753-8.50061-9	研究笔记（论文 / 一手网页 / 书目）
+D-19	Chu 等 2013（Crossref）	https://doi.org/10.1145/2508363.2508408	研究笔记（论文 / 一手网页 / 书目）
+D-2	Wikipedia (en), *Error diffusion*	https://en.wikipedia.org/wiki/Error_diffusion	研究笔记（论文 / 一手网页 / 书目）
+D-22	Wu（Crossref）	https://doi.org/10.1016/b978-0-08-050754-5.50035-9	研究笔记（论文 / 一手网页 / 书目）
+D-24	Wikipedia (en), *Octree*	https://en.wikipedia.org/wiki/Octree	研究笔记（论文 / 一手网页 / 书目）
+D-3	Joel Yliluoma, *Yliluoma's ordered dithering*	https://bisqwit.iki.fi/story/howto/dither/jy/	研究笔记（论文 / 一手网页 / 书目）
+D-4	Thiadmer Riemersma, *Riemersma Dither*	https://www.compuphase.com/riemer.htm	研究笔记（论文 / 一手网页 / 书目）
+D-5	Björn Ottosson, *A perceptual color space for image processing*（Oklab）	https://bottosson.github.io/posts/oklab/	研究笔记（论文 / 一手网页 / 书目）
+D-8	Ostromoukhov 2001（Crossref 元数据）	https://doi.org/10.1145/383259.383326	研究笔记（论文 / 一手网页 / 书目）
+D-9	Chang, Alain, Ostromoukhov 2009（Crossref）	https://doi.org/10.1145/1618452.1618508	研究笔记（论文 / 一手网页 / 书目）
+D-A	研究笔记小节 D-A：alphaXiv 重做	(小节无 URL，见笔记)	本地研究笔记
+D-A1	Krahmer & Veselovska 2024, The Mathematics of Dots and Pixels (arXiv 2406.12760)	https://arxiv.org/abs/2406.12760	论文正文（alphaXiv）
+D-A2	Jiang et al. 2023, Efficient Halftoning via Deep Reinforcement Learning (arXiv 2304.12152)	https://arxiv.org/abs/2304.12152	论文正文（alphaXiv）
+D-A3	Maitra 2026, Optimized k-means color quantization ... (arXiv 2601.19117)	https://arxiv.org/abs/2601.19117	论文正文（alphaXiv）
+D-A4	Belousov et al. 2026, Dithering Defense (arXiv 2605.23065)	https://arxiv.org/abs/2605.23065	论文正文（alphaXiv）
+D-A5	Duda 2012, Embedding grayscale halftone pictures in QR Codes using Correction Trees (arXiv 1211.1572)	https://arxiv.org/abs/1211.1572	论文正文（alphaXiv）
+D-A6	Mirjalili, Luo, Cui, Morovic 2019, A color-difference formula for evaluating color pairs with no separation (arXiv 1904.11293)	https://arxiv.org/abs/1904.11293	论文正文（alphaXiv）
+D-A7	Uchida 2026, Oklch+ (arXiv 2606.05255)	https://arxiv.org/abs/2606.05255	论文正文（alphaXiv）
+D-A8	Krahmer & Veselovska 2022, Enhanced Digital Halftoning via Weighted Sigma-Delta Modulation (arXiv 2202.04986)	https://arxiv.org/abs/2202.04986	论文正文（alphaXiv）
+D-§工具调用记录	研究笔记小节 D-§工具调用记录：工具调用记录	https://www.iro.umontreal.ca/~ostrom/	本地研究笔记
+D-§线索处置	研究笔记小节 D-§线索处置：第二步线索处置	https://doi.org/10.1145/383259.383326	本地研究笔记
+E-1	E Ink Holding Inc. — "E Ink Spectra™ 6"（官方产品页）	https://www.eink.com/brand/detail/Spectra6	研究笔记（六色电子纸）
+E-10	cleishm — epaper-image（README、LICENSE、src/epi_dither.c、src/panels/el133uf1.c）	https://github.com/cleishm/epaper-image	研究笔记（六色电子纸）
+E-11	cleishm — epaper-image `tools/panelgen/panelgen/palette.py`（SPECTRA6_PHOTO）	https://github.com/cleishm/epaper-image/blob/main/tools/panelgen/panelgen/palette.py	研究笔记（六色电子纸）
+E-12	maet3608 — reTerminal-E1004-ai-image（README、lib/palette_dither/palette_dither.cpp）	https://github.com/maet3608/reTerminal-E1004-ai-image	研究笔记（六色电子纸）
+E-13	Pimoroni — inky（inky/inky_el133uf1.py、inky/inky_e673.py、examples/7color/advanced/dither.py）	https://github.com/pimoroni/inky	研究笔记（六色电子纸）
+E-14	Pimoroni Forum — "What rgb colors are you using for the colors on the Impression (Spectra 6)?"（2025-06）	https://forums.pimoroni.com/t/what-rgb-colors-are-you-using-for-the-colors-on-the-impression-spectra-6/27942	研究笔记（六色电子纸）
+E-15	E Ink — "E Ink Launches E Ink Spectra™ 6, a Revolutionary New Color ePaper for Paper Sign Replacement"（新闻稿，2023-04-06）	https://www.eink.com/news/detail/E-Ink-Launches-E-Ink-Spectra-6-a-Revolutionary-New-Color-ePaper-for-Paper-Sign-Replacement	研究笔记（六色电子纸）
+E-17	paperlesspaper — DKE 7-inch panel measurements	https://docs.paperlesspaper.de/panels/dke-7-inch	研究笔记（六色电子纸）
+E-18	Waveshare Wiki — PhotoPainter (B)；ESP32-S3-PhotoPainter	https://www.waveshare.com/wiki/PhotoPainter_(B)	研究笔记（六色电子纸）
+E-19	vroland — epdiy	https://github.com/vroland/epdiy	研究笔记（六色电子纸）
+E-2	E Ink — "E Ink Spectra 6 Wins Display of the Year During 2024 Display Week"（新闻稿，2024-05-09）	https://www.eink.com/news/detail/E-Ink-Spectra-6-Wins-Display-of-the-Year-During-2024-Display-Week	研究笔记（六色电子纸）
+E-20	Soldered Electronics — Inkplate-Arduino-library	https://github.com/SolderedElectronics/Inkplate-Arduino-library	研究笔记（六色电子纸）
+E-3	E Ink — "E Ink Unveils Spectra™ 6 9-Color for Smoother, More Vibrant Images"（新闻稿，2026-11-10）	https://www.eink.com/news/detail/E-Ink-Unveils-Spectra-6-9Color-for-Smoother-More-Vibrant-Images	研究笔记（六色电子纸）
+E-5	aitjcize — epaper-image-convert（README、src/palettes.js、src/processor.js）	https://github.com/aitjcize/epaper-image-convert	研究笔记（六色电子纸）
+E-6	paperlesspaper — epdoptimize（README、src/dither/data/default-palettes.json、diffusion-maps.ts、functions/find-closest-palette-color.ts）	https://github.com/paperlesspaper/epdoptimize	研究笔记（六色电子纸）
+E-7	paperlesspaper — epdoptimize `docs/gamut-error-diffusion.md`、`FABRIC_FILTER_README.md`	https://github.com/paperlesspaper/epdoptimize/blob/main/docs/gamut-error-diffusion.md	研究笔记（六色电子纸）
+E-8	Toon-nooT — PhotoPainter-E-Ink-Spectra-6-image-converter（readme.md、ConvertTo6ColorsForEInkSpectra6.py、inspiration/）	https://github.com/Toon-nooT/PhotoPainter-E-Ink-Spectra-6-image-converter	研究笔记（六色电子纸）
+E-9	quark-zju — Gist `epd-dither-resize-spectra6.py`	https://gist.github.com/quark-zju/e488eb206ba66925dc23692170ba49f9	研究笔记（六色电子纸）
+E-§Q1	研究笔记小节 E-§Q1：Q1	(小节无 URL，见笔记)	本地研究笔记
+E-§Q2	研究笔记小节 E-§Q2：Q2	(小节无 URL，见笔记)	本地研究笔记
+E-§Q2-C	研究笔记小节 E-§Q2-C：**C. 社区	(小节无 URL，见笔记)	本地研究笔记
+E-§Q3	研究笔记小节 E-§Q3：Q3	(小节无 URL，见笔记)	本地研究笔记
+E-§Q4	研究笔记小节 E-§Q4：Q4	(小节无 URL，见笔记)	本地研究笔记
+E-§Q5	研究笔记小节 E-§Q5：Q5	(小节无 URL，见笔记)	本地研究笔记
+E-§Q7	研究笔记小节 E-§Q7：Q7	(小节无 URL，见笔记)	本地研究笔记
+E-§Q7-8	研究笔记小节 E-§Q7-8：Q7	(小节无 URL，见笔记)	本地研究笔记
+E-§核实表	研究笔记小节 E-§核实表：已有文档描述核实表	(小节无 URL，见笔记)	本地研究笔记
+G-A	GitHub 笔记 Part A 审计表	outputs/.drafts/image-discretization-algorithms-research-github.md#part-a	本地研究笔记
+G-A11	virtualritz/dithereens	https://github.com/virtualritz/dithereens	仓库 / 源码（GitHub）
+G-A12	mblode/blue-noise-rust（旧名 mblode/blue-noise）	https://github.com/mblode/blue-noise-rust	仓库 / 源码（GitHub）
+G-A13	mblode/blue-noise-typescript	https://github.com/mblode/blue-noise-typescript	仓库 / 源码（GitHub）
+G-A17	dalpil/structure-aware-dithering	https://github.com/dalpil/structure-aware-dithering	仓库 / 源码（GitHub）
+G-A18	matejlou/tetrapal	https://github.com/matejlou/tetrapal	仓库 / 源码（GitHub）
+G-A19	asztr/BlueNoise	https://github.com/asztr/BlueNoise	仓库 / 源码（GitHub）
+G-A21	yogthos/pixel-mosaic	https://github.com/yogthos/pixel-mosaic	仓库 / 源码（GitHub）
+G-A22	gametorch/image_to_pixel_art_wasm	https://github.com/gametorch/image_to_pixel_art_wasm	仓库 / 源码（GitHub）
+G-A23	dimtoneff/ComfyUI-PixelArt-Detector	https://github.com/dimtoneff/ComfyUI-PixelArt-Detector	仓库 / 源码（GitHub）
+G-A24	aitjcize/epaper-image-convert	https://github.com/aitjcize/epaper-image-convert	仓库 / 源码（GitHub）
+G-A25	paperlesspaper/epdoptimize	https://github.com/paperlesspaper/epdoptimize	仓库 / 源码（GitHub）
+G-A3	mieki256 gist, yliluoma_ordered_dither.py	https://gist.github.com/mieki256/de2e21417528f724da4853cc30d9ef95	仓库 / 源码（GitHub）
+G-A4	GitHub 笔记 A-4 Part A 小结	outputs/.drafts/image-discretization-algorithms-research-github.md#a-4	本地研究笔记
+G-A7	Konvetto/pngmint	https://github.com/Konvetto/pngmint	仓库 / 源码（GitHub）
+G-B3	GitHub 笔记 B3：Apple 平台积木（Apple 官方文档 + 本机 SDK 头文件）	https://developer.apple.com/library/archive/documentation/GraphicsImaging/Reference/CoreImageFilterReference/index.html	官方文档 / SDK 头文件
+G-B4	GitHub 笔记 B4：对 Part A 描述性断言的升级核实	outputs/.drafts/image-discretization-algorithms-research-github.md#b4	本地研究笔记
+G-C1	ImageOptim/libimagequant（COPYRIGHT、src/mediancut.rs、kmeans.rs、nearest.rs、remap.rs、pal.rs）	https://github.com/ImageOptim/libimagequant	仓库 / 源码（GitHub）
+G-C2	makew0rld/dither v2 与 makew0rld/didder（dither.go、color_spaces.go、error_diffusers.go、ordered_ditherers.go、main.go、subcommands.go）	https://github.com/makew0rld/dither	仓库 / 源码（GitHub）
+G-C3	robertkist/libdither（README、LICENSE、dither_errordiff.c、dither_varerrdiff.c、dither_ordered.c、dither_riemersma.c）	https://github.com/robertkist/libdither	仓库 / 源码（GitHub）
+G-C4	giventofly/pixelit（src/pixelit.js、README）	https://github.com/giventofly/pixelit	仓库 / 源码（GitHub）
+G-C5	IanManske/Okolors（okolors/src/lib.rs）	https://github.com/IanManske/Okolors	仓库 / 源码（GitHub）
+G-F1	GitHub 笔记发现 F1：文档引用的 GitHub 仓库全部存在	outputs/.drafts/image-discretization-algorithms-research-github.md#仅凭元数据可得的发现	本地研究笔记
+G-F10	tensorhead/dithering（PyPI 包 dithering，README）	https://github.com/tensorhead/dithering	仓库 / 源码（GitHub）
+G-F12	ImageMagick 官方文档 Command-line Options	https://imagemagick.org/command-line-options/	官方文档
+G-F13	Pillow 官方文档 Image Module（13.0.0）	https://pillow.readthedocs.io/en/stable/reference/Image.html	官方文档
+G-F14	GitHub 笔记发现 F14：astropulse/pixelart 不存在，Astropulse/pixeldetector	https://github.com/Astropulse/pixeldetector	仓库 / 源码（GitHub）
+G-F15	mrreplicart/sd-webui-pixelart	https://github.com/mrreplicart/sd-webui-pixelart	仓库 / 源码（GitHub）
+G-F4	GitHub 笔记发现 F4：许可证状态	outputs/.drafts/image-discretization-algorithms-research-github.md#仅凭元数据可得的发现	本地研究笔记
+G-F9	pbkx/dithr（README、src/ 目录结构）	https://github.com/pbkx/dithr	仓库 / 源码（GitHub）
+G-dithr	pbkx/dithr：src/data/variable.rs 的 OSTROMOUKHOV_COEFFS 与 README References	https://github.com/pbkx/dithr/blob/main/src/data/variable.rs	仓库 / 源码（GitHub）
+L	现有实现的本地事实清单	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+L-2	本地基线 §2：Ostromoukhov 系数索引（ImageProcessor.swift:606-620、676-678）	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+L-§1	本地基线 §1 现有管线	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+L-§2	本地基线 §2 computeQuantized 的实现细节	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+L-§3	本地基线 §3 lineart 变体	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+L-§4	本地基线 §4 其他相关事实	outputs/.drafts/image-discretization-algorithms-local-baseline.md	本地（读源码）
+N-1	Google Patents — US10353266B2 "Color sets for low resolution dithering in reflective color displays"	https://patents.google.com/patent/US10353266B2/en	专利与许可证笔记
+N-2	Justia Patents — US 10,353,266 "Color sets for low resolution dithering in reflective color displays"	https://patents.justia.com/patent/10353266	专利与许可证笔记
+N-3	Google Patents — US10467984B2 "Method for rendering color images"	https://patents.google.com/patent/US10467984B2/en	专利与许可证笔记
+N-4	Google Patents — WO2022094384A1 "Enhanced push-pull (epp) waveforms for achieving primary color sets in multi-color electrophoretic displays"	https://patents.google.com/patent/WO2022094384A1/en	专利与许可证笔记
+N-5	Google Patents — US9811923B2 "Stochastic temporal dithering for color display devices"	https://patents.google.com/patent/US9811923B2/en	专利与许可证笔记
+N-6	Justia Patents — US 10,467,984 "Method for rendering color images"	https://patents.justia.com/patent/10467984	专利与许可证笔记
+N-7	WebSearch 结果 — Wikipedia "Atkinson dithering" 等链接（未直接打开）	https://en.wikipedia.org/wiki/Atkinson_dithering	专利与许可证笔记
+N-§1.6	研究笔记小节 N-§1.6：1.6	(小节无 URL，见笔记)	本地研究笔记
+N-§8.1	研究笔记小节 N-§8.1：8.1	https://patents.google.com/patent/US10353266B2/en	本地研究笔记
+N-§8.2	研究笔记小节 N-§8.2：8.2	(小节无 URL，见笔记)	本地研究笔记
+N-§8.3	研究笔记小节 N-§8.3：8.3	(小节无 URL，见笔记)	本地研究笔记
+N-§8.4	研究笔记小节 N-§8.4：8.4	(小节无 URL，见笔记)	本地研究笔记
+N-§8.5	研究笔记小节 N-§8.5：8.5	https://imagemagick.org/license/	本地研究笔记
+N-§8.5.1	研究笔记小节 N-§8.5.1：8.5.1	https://imagemagick.org/license/	本地研究笔记
+P-1	Johannes Kopf, Ariel Shamir, Pieter Peers — "Content-Adaptive Image Downscaling", ACM Transactions on Graphics 32(6), Proceedings of SIGGRAPH Asia 2013（作者主页项目页，含摘要与 BibTeX）	https://johanneskopf.de/publications/downscaling/	研究笔记（降采样 / 像素化）
+P-2	Nicolas Weber, Michael Wächter, Sandra C. Amend, Stefan Guthe, Michael Goesele — "Rapid, Detail-Preserving Image Downscaling"（SIGGRAPH Asia 2016）官方实现仓库 dpid	https://github.com/mergian/dpid	研究笔记（降采样 / 像素化）
+P-3	Nicolas Weber — 项目页 "Rapid, Detail-Preserving Image Downscaling"	https://www.mergian.de/2016/siggraphasia-dpid	研究笔记（降采样 / 像素化）
+P-A	研究笔记小节 P-A：alphaXiv 重做	(小节无 URL，见笔记)	本地研究笔记
+P-A1.1	Kopf, Shamir, Peers 2013, Content-Adaptive Image Downscaling (author PDF)	https://johanneskopf.de/publications/downscaling/paper/downscaling.pdf	论文正文（alphaXiv，经 PDF 地址）
+P-A1.2	Binninger & Sorkine-Hornung 2024, SD-πXL (arXiv 2410.06236)	https://arxiv.org/abs/2410.06236	论文正文（alphaXiv）
+P-A1.3	Zhang et al. 2026, PixelBench (arXiv 2611.02540)	https://arxiv.org/abs/2611.02540	论文正文（alphaXiv）
+P-A2.2	Han et al. 2018, Deep unsupervised pixelization	https://doi.org/10.1145/3272127.3275082	仅摘要（Crossref）
+P-A2.3	Gerstner et al. 2013, Pixelated image abstraction with integrated user constraints	https://doi.org/10.1016/j.cag.2012.12.007	仅书目（Crossref）
+P-A2.4	Öztireli & Gross 2015, Perceptually based downscaling of images	https://doi.org/10.1145/2766891	仅书目（OpenAlex / Crossref）
+P-L4	Gerstner et al. NPAR 2012, Pixelated image abstraction (project page, lead)	https://cragl.cs.gmu.edu/pixelate	线索（未打开）
+P-L6	Germer 等 2020, Pixelated Image Abstraction：没有找到任何可核实的来源	(无 URL；未找到)	线索（未找到）
+P-L7	Shang et al. 2021, Automatic portrait image pixelization (lead)	https://www.sciencedirect.com/science/article/abs/pii/S009784932100008X	线索（未打开）
+P-§0.3	研究笔记小节 P-§0.3：0. 先读	(小节无 URL，见笔记)	本地研究笔记
+P-§0.4	研究笔记小节 P-§0.4：0. 先读	(小节无 URL，见笔记)	本地研究笔记
+S1	本地检查：simulate_ostromoukhov_index.log	outputs/.drafts/image-discretization-algorithms-local-checks/simulate_ostromoukhov_index.log	本地（脚本输出）
+S2	本地检查：fetch_paper_abstracts.log（OpenAlex / Crossref 接口返回）	outputs/.drafts/image-discretization-algorithms-local-checks/fetch_paper_abstracts.log	论文摘要（接口返回）

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TodooCard · 普通图片转离散像素图算法调研（GitHub）</title>
+<style>
+  :root {
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, .10);
+    --good: #34c759; --good-soft: rgba(52,199,89,.12);
+    --warn: #ff9f0a; --warn-soft: rgba(255,159,10,.12);
+    --bad: #e5484d;  --bad-soft: rgba(229,72,77,.10);
+    --card-bg: #ffffff;
+    --border: #d9d9de;
+    --text: #1d1d1f;
+    --text-2: #6e6e73;
+    --code-bg: #f2f2f4;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #e2e2e6; font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; color: var(--text); }
+  .page { max-width: 1000px; margin: 32px auto 64px; }
+
+  header.doc-head { margin: 0 4px 22px; }
+  header.doc-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+  header.doc-head p.sub { margin-top: 6px; font-size: 13.5px; color: var(--text-2); }
+  header.doc-head code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+  section.card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px 24px; margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  section.card > h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  section.card > h2 .step-no {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+    font-size: 12.5px; font-weight: 700; flex: none;
+  }
+  section.card > p.desc { font-size: 13px; color: var(--text-2); margin-bottom: 16px; line-height: 1.65; }
+
+  /* 通用管线 */
+  .pipeline { display: flex; align-items: stretch; overflow-x: auto; padding: 4px 0; }
+  .p-stage { flex: 1; min-width: 130px; border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 10px; text-align: center; background: #fafafa; }
+  .p-stage .name { font-size: 12.5px; font-weight: 700; }
+  .p-stage .meta { font-size: 11px; color: var(--text-2); margin-top: 3px; }
+  .p-arrow { display: flex; align-items: center; padding: 0 7px; color: #b0b0b6; font-size: 16px; flex: none; }
+  .p-stage.hot { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* 仓库卡片 */
+  .repo { border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; margin-bottom: 10px; background: #fafafa; }
+  .repo .repo-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .repo .repo-head a.rname { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+  .repo .repo-head a.rname:hover { text-decoration: underline; }
+  .repo .lang { font-size: 10.5px; font-weight: 700; color: var(--text-2); background: var(--code-bg); padding: 1px 7px; border-radius: 5px; }
+  .repo p { font-size: 12.5px; color: #3a3a3c; margin-top: 5px; line-height: 1.65; }
+  .repo .fit { display: inline-block; margin-top: 7px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 6px; }
+  .fit.high { background: var(--good-soft); color: #1d7a3d; }
+  .fit.mid { background: var(--warn-soft); color: #9a6200; }
+  .fit.low { background: var(--bad-soft); color: #a3262a; }
+
+  /* 算法条目 */
+  .algo { border-left: 3px solid var(--accent); background: #fafafa; border-radius: 0 10px 10px 0; padding: 12px 16px; margin-bottom: 10px; }
+  .algo .a-name { font-size: 13.5px; font-weight: 700; }
+  .algo .a-name .tag { font-size: 10.5px; font-weight: 700; margin-left: 8px; padding: 1px 8px; border-radius: 5px; vertical-align: 1px; }
+  .algo .a-name .tag.have { background: var(--good-soft); color: #1d7a3d; }
+  .algo .a-name .tag.maybe { background: var(--warn-soft); color: #9a6200; }
+  .algo .a-name .tag.na { background: var(--code-bg); color: var(--text-2); }
+  .algo p { font-size: 12.5px; color: #3a3a3c; margin-top: 4px; line-height: 1.7; }
+  .algo p a { color: var(--accent); text-decoration: none; }
+  .algo p a:hover { text-decoration: underline; }
+  .algo code { font-family: var(--mono); font-size: 11.5px; background: var(--code-bg); padding: 0 4px; border-radius: 4px; }
+
+  /* 对比表 */
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.cmp th, table.cmp td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+  table.cmp th { background: #f5f5f7; font-weight: 700; font-size: 11.5px; }
+  table.cmp td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.g { background: var(--good); } .dot.y { background: var(--warn); } .dot.r { background: var(--bad); }
+  table.cmp code { font-family: var(--mono); font-size: 11px; }
+
+  .note { font-size: 12.5px; color: var(--text-2); margin-top: 12px; line-height: 1.7; }
+  .note b { color: var(--text); }
+  code.inline { font-family: var(--mono); font-size: 12px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  footer.doc-foot { text-align: center; font-size: 11.5px; color: #a1a1a6; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="doc-head">
+    <h1>普通图片 → 离散像素图：GitHub 算法调研</h1>
+    <p class="sub">面向 TodooCard 的 528×792 六色电子纸场景，整理 GitHub 上把任意图片转换为有限调色板离散图像的主流算法与开源实现。当前项目已实现：<code>plain</code> / <code>floyd</code> / <code>atkinson</code> / <code>ostromoukhov</code> / <code>lineart</code> 五种变体。</p>
+  </header>
+
+  <!-- ============ 1. 通用管线 ============ -->
+  <section class="card">
+    <h2><span class="step-no">1</span>通用管线：所有实现共有的四个阶段</h2>
+    <p class="desc">GitHub 上的像素化/量化工具（PixelIt、Pyxelate、libimagequant 等）无论语言与形态，几乎都是同一条流水线的不同取舍：</p>
+    <div class="pipeline">
+      <div class="p-stage">
+        <div class="name">① 预处理</div>
+        <div class="meta">色调映射 / 锐化 / 边缘提取</div>
+      </div>
+      <div class="p-arrow">→</div>
+      <div class="p-stage">
+        <div class="name">② 降采样</div>
+        <div class="meta">均值池化 / 面积平均 / 边缘感知</div>
+      </div>
+      <div class="p-arrow">→</div>
+      <div class="p-stage hot">
+        <div class="name">③ 调色板映射</div>
+        <div class="meta">最近邻 / 抖动误差扩散</div>
+      </div>
+      <div class="p-arrow">→</div>
+      <div class="p-stage">
+        <div class="name">④ 后处理</div>
+        <div class="meta">对比度 / 去孤点 / 锐化</div>
+      </div>
+    </div>
+    <p class="note">TodooCard 目标画布固定 <b>528×792</b>、调色板<b>固定 6 色</b>，因此阶段②基本不需要（源图已裁剪重采样到目标尺寸），改进空间集中在 <b>① 预处理</b> 与 <b>③ 映射/抖动</b>。</p>
+  </section>
+
+  <!-- ============ 2. 调色板映射 ============ -->
+  <section class="card">
+    <h2><span class="step-no">2</span>调色板映射：像素 → 调色板色</h2>
+    <p class="desc">决定"每个像素最终是哪个离散色"的核心步骤。</p>
+
+    <div class="algo">
+      <div class="a-name">RGB 最近邻 <span class="tag have">已实现 · plain</span></div>
+      <p>逐像素算与调色板色的欧氏距离取最小。实现最简单，但 RGB 距离与人眼感知不一致（绿色通道权重过低）。参考：<a href="https://github.com/giventofly/pixelit">giventofly/pixelit</a>（JS，网格降采样 + 调色板映射的代表性实现）。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">感知均匀空间的最近邻（CIELAB / Oklab）<span class="tag maybe">可引入</span></div>
+      <p>把颜色先转到感知均匀空间再算距离，暗部/肤色归色明显更准。<a href="https://github.com/IanManske/Okolors">IanManske/Okolors</a>（Rust）用 Oklab k-means 做调色板生成，其色彩空间转换代码可直接借鉴到最近邻映射。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">Yliluoma 有序抖动（多像素联合选色）<span class="tag maybe">可引入</span></div>
+      <p>不用"单像素最近邻"，而是对一个 Bayer 窗口内的像素按权重混合成"虚拟色"，再用该虚拟色去匹配调色板——对<b>大色块 + 有限色板</b>效果出色。算法原文与多语言实现见 <a href="https://gist.github.com/mieki256/de2e21417528f724da4853cc30d9ef95">mieki256 的 Python 移植</a>；Go 库 <a href="https://github.com/makew0rld/dither">makew0rld/dither</a> 亦有实现。</p>
+    </div>
+  </section>
+
+  <!-- ============ 3. 调色板生成 ============ -->
+  <section class="card">
+    <h2><span class="step-no">3</span>调色板生成：从图片内容提取颜色（TodooCard 调色板固定，仅作了解）</h2>
+    <p class="desc">六色电子纸的调色板由硬件决定，无法更换——本节算法用于需要"动态 N 色"的场景（如黑白 16 灰阶屏），记录备查。</p>
+
+    <div class="algo">
+      <div class="a-name">Median Cut + K-means 精炼（libimagequant）<span class="tag na">调色板固定 · 不适用</span></div>
+      <p>pngquant 的核心 <a href="https://github.com/ImageOptim/libimagequant">ImageOptim/libimagequant</a>：<code>mediancut.c</code> 先把色彩空间按最长轴递归二分，再用 <code>kmeans.c</code> 迭代微调质心。是"生成 N 色调色板"的事实标准，注意其许可是 GPLv3 + 商业授权。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">Octree 八叉树量化 <span class="tag na">不适用</span></div>
+      <p>把 RGB 空间组织成八叉树、自底向上合并叶节点。速度优于 Median Cut、质量略低；对比实验见 <a href="https://github.com/irisxu02/palette-generator-experiment">irisxu02/palette-generator-experiment</a>（k-means / median cut / octree 三方对比的可视化工具）。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">纯前端量化器 pngmint <span class="tag na">参考实现</span></div>
+      <p><a href="https://github.com/Konvetto/pngmint">Konvetto/pngmint</a>（TypeScript，6KB 零依赖）：精确直方图 + median cut + k-means + 选择性抖动，代码结构适合当"最小可读实现"来读。</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. 抖动算法 ============ -->
+  <section class="card">
+    <h2><span class="step-no">4</span>抖动算法：用空间混色弥补"没有灰度"</h2>
+    <p class="desc">六色面板像素无灰度，抖动是画质上限的决定因素。三大流派各有代表实现。</p>
+
+    <div class="algo">
+      <div class="a-name">误差扩散族：Floyd–Steinberg / Atkinson / Ostromoukhov / Sierra / Stucki <span class="tag have">已实现 3 种</span></div>
+      <p>量化误差按核矩阵扩散给未处理邻居。核越大多边形纹理越强但层次越细。可补充的经典核：Sierra（Lite）、Stucki、Jarvis。综合参考库：<a href="https://github.com/robertkist/libdither">robertkist/libdither</a>（ANSI C99、零依赖，误差扩散 + 有序抖动全家桶）、<a href="https://github.com/Penfore/dither_it">Penfore/dither_it</a>（Dart）、PyPI 的 <a href="https://pypi.org/project/dithering">dithering</a>（Rust 后端，支持线性光处理）。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">有序抖动：Bayer 矩阵 / 蓝噪声（void-and-cluster）<span class="tag maybe">可引入</span></div>
+      <p>Bayer 有规律网格纹（复古风）；蓝噪声无规律、颗粒均匀，观感最接近"胶片颗粒"，且<b>逐像素独立、可并行、无方向性伪影</b>——很适合大尺寸面板。实现：<a href="https://github.com/virtualritz/dithereens">virtualritz/dithereens</a>（Rust，预计算蓝噪声表）、<a href="https://github.com/mblode/blue-noise">mblode/blue-noise</a>（Rust）及其 <a href="https://github.com/mblode/blue-noise-typescript">TS 移植</a>。蓝噪声阈值表本身可离线生成一次、内置到 app。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">路径扩散：Riemersma（Hilbert 曲线）<span class="tag maybe">可引入</span></div>
+      <p>误差只沿 Hilbert 曲线传给前后邻居（LUV 空间），只加权 2 个像素却避免了一切方向性纹理。算法原文见 <a href="https://www.compuphase.com/riemer.htm">Compuphase: Riemersma dither</a>；<a href="https://github.com/makew0rld/dither">makew0rld/dither</a>（Go）与 CLI <a href="https://github.com/makew0rld/didder">makew0rld/didder</a> 支持自定义误差扩散矩阵与有序抖动，是读实现的最佳仓库（作者博客 <a href="https://www.makeworld.space/2021/02/dithering.html">Ditherpunk 2</a> 讲透实现细节）。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">结构感知 / 实验方向 <span class="tag na">研究向</span></div>
+      <p><a href="https://github.com/dalpil/structure-aware-dithering">dalpil/structure-aware-dithering</a>：尝试超越 FS 的结构保持扩散。<a href="https://github.com/matejlou/tetrapal">matejlou/tetrapal</a>（C）：任意调色板的有序抖动，基于 Delaunay 三角剖分构造阈值矩阵。<a href="https://github.com/asztr/BlueNoise">asztr/BlueNoise</a>：用无监督学习快速生成蓝噪声（IJCNN 2022），附多 bit 抖动脚本。</p>
+    </div>
+  </section>
+
+  <!-- ============ 5. 像素艺术化预处理 ============ -->
+  <section class="card">
+    <h2><span class="step-no">5</span>像素艺术化：让离散结果更"干净"的预处理</h2>
+    <p class="desc">离散化后画面发"脏"的常见原因是噪声被抖动放大。这一类工具在量化前做降采样与结构增强。</p>
+
+    <div class="algo">
+      <div class="a-name">PixelIt 流水线 <span class="tag have">思路部分一致</span></div>
+      <p><a href="https://github.com/giventofly/pixelit">giventofly/pixelit</a>（JS，在线版 <a href="https://giventofly.github.io/pixelit">pixelit</a>）：网格降采样 → 可选调色板 → 可选抖动，是像素画转换最流行的参考实现。其"降采样后映射"与本项目裁剪→量化顺序一致。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">边缘感知降采样 + 多样性量化 <span class="tag maybe">可借鉴</span></div>
+      <p><a href="https://github.com/yogthos/pixel-mosaic">yogthos/pixel-mosaic</a>：降采样时做边缘感知（避免边缘被平均糊掉），色彩量化用"最大化多样性"策略——对保留轮廓很有效，与 lineart 算法互补。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">K-means 像素画（WASM）<span class="tag na">参考</span></div>
+      <p><a href="https://github.com/gametorch/image_to_pixel_art_wasm">gametorch/image_to_pixel_art_wasm</a>（Rust→WASM）：自定义色数或用户提供调色板做 K-means 像素画，浏览器端性能参考。</p>
+    </div>
+    <div class="algo">
+      <div class="a-name">像素画检测/修复 <span class="tag na">周边</span></div>
+      <p><a href="https://github.com/dimtoneff/ComfyUI-PixelArt-Detector">dimtoneff/ComfyUI-PixelArt-Detector</a>：生成、降采样、换调色板与像素画修复的 ComfyUI 节点，展示了"先量化后修复"的反向管线。</p>
+    </div>
+  </section>
+
+  <!-- ============ 6. 电子纸专用 ============ -->
+  <section class="card">
+    <h2><span class="step-no">6</span>电子纸专用转换器（最直接相关）</h2>
+    <p class="desc">专门针对 e-paper 色域窄、对比度特性调过的实现，值得逐个精读。</p>
+
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/aitjcize/epaper-image-convert">aitjcize/epaper-image-convert</a><span class="lang">Python · 库 + CLI</span><span class="fit high">适配度高</span></div>
+      <p>电子纸图像转换的"全家桶"：<b>S 曲线色调映射</b>（补偿电子纸低反射率下的对比度）+ 抖动 + <b>调色板优化</b>。其 tone-mapping 步骤正是 TodooCard 目前缺失的①阶段——照片发灰问题时最先值得抄的一块。</p>
+    </div>
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/paperlesspaper/epdoptimize">paperlesspaper/epdoptimize</a><span class="lang">JavaScript · 库 + 交互工具</span><span class="fit high">适配度高</span></div>
+      <p>面向彩色电子纸的 reduce → tone-map → dither 全流程 JS 库，带交互式调参工具，适合快速可视化对比各参数在六色面板上的观感。</p>
+    </div>
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/Toon-nooT/PhotoPainter-E-Ink-Spectra-6-image-converter">Toon-nooT/PhotoPainter-E-Ink-Spectra-6-image-converter</a><span class="lang">Script</span><span class="fit high">同为 Spectra 6 色板</span></div>
+      <p>Waveshare PhotoPainter（Spectra 6，六色）的图片转换脚本——<b>调色板与本项目完全同族</b>，其饱和度/亮度映射经验值可直接对照。</p>
+    </div>
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/quark-zju/e488eb206ba66925dc23692170ba49f9">quark-zju 的 Spectra6 处理脚本（gist）</a><span class="lang">Python</span><span class="fit mid">轻量参考</span></div>
+      <p><code>epd-dither-resize-spectra6.py</code>：缩放 + 抖动一步到位的短脚本，适合快速对照参数。</p>
+    </div>
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/cleishm/epaper-image">cleishm/epaper-image</a><span class="lang">C11 · 库</span><span class="fit mid">底层视角</span></div>
+      <p>把 RGB 行数据转成<b>面板墨水码</b>的 C 库——与本项目 payload 编码层（4bit 色码 + 方向校准）同层，可对照验证编码正确性。</p>
+    </div>
+    <div class="repo">
+      <div class="repo-head"><a class="rname" href="https://github.com/maet3608/reTerminal-E1004-ai-image">maet3608/reTerminal-E1004-ai-image</a><span class="lang">示例项目</span><span class="fit low">场景参考</span></div>
+      <p>Spectra 6 上展示 AI 生成图的完整示例，含降色流程。</p>
+    </div>
+  </section>
+
+  <!-- ============ 7. 适用性对比 ============ -->
+  <section class="card">
+    <h2><span class="step-no">7</span>对 TodooCard 的适用性对比</h2>
+    <p class="desc">结合"6 色、无灰度、固定 528×792、静态显示"四个约束逐项评估：</p>
+    <table class="cmp">
+      <tr>
+        <th style="width:190px">算法 / 方向</th>
+        <th>在六色面板上的预期效果</th>
+        <th style="width:120px">建议</th>
+        <th style="width:210px">参考实现</th>
+      </tr>
+      <tr>
+        <td><code>LAB/Oklab 最近邻</code></td>
+        <td><span class="dot g"></span>肤色、暗部归色更准，改动小收益大</td>
+        <td><b>优先引入</b></td>
+        <td><code>Okolors</code></td>
+      </tr>
+      <tr>
+        <td><code>S 曲线色调映射</code></td>
+        <td><span class="dot g"></span>补偿面板低反射率，照片对比度明显提升</td>
+        <td><b>优先引入</b></td>
+        <td><code>epaper-image-convert</code></td>
+      </tr>
+      <tr>
+        <td><code>蓝噪声有序抖动</code></td>
+        <td><span class="dot g"></span>无方向纹理、可并行，适合大面积渐变</td>
+        <td>推荐</td>
+        <td><code>dithereens</code> / <code>blue-noise</code></td>
+      </tr>
+      <tr>
+        <td><code>Riemersma（Hilbert）</code></td>
+        <td><span class="dot y"></span>无方向伪影，但实现复杂度高于误差扩散</td>
+        <td>可选</td>
+        <td><code>makew0rld/dither</code></td>
+      </tr>
+      <tr>
+        <td><code>Yliluoma 有序抖动</code></td>
+        <td><span class="dot y"></span>大色块细腻，但逐窗口计算量大（528×792 可接受）</td>
+        <td>可选</td>
+        <td><code>mieki256 gist</code> / <code>dither</code></td>
+      </tr>
+      <tr>
+        <td><code>补充误差扩散核</code>（Sierra/Stucki/Jarvis）</td>
+        <td><span class="dot y"></span>与现有 3 核同族，边际收益中等</td>
+        <td>低成本补齐</td>
+        <td><code>libdither</code></td>
+      </tr>
+      <tr>
+        <td><code>Median Cut / Octree / K-means 调色板生成</code></td>
+        <td><span class="dot r"></span>调色板由硬件固定，无法应用</td>
+        <td>不适用</td>
+        <td><code>libimagequant</code> 等</td>
+      </tr>
+    </table>
+    <p class="note"><b>落地顺序建议：</b>① 先给现有管线加 S 曲线色调映射（预处理，对所有算法生效）→ ② 最近邻改 Oklab 空间（一行色彩空间转换的事）→ ③ 新增蓝噪声有序抖动变体（需离线生成 64×64 阈值表内置）。三者都不改变现有 payload 格式。</p>
+  </section>
+
+  <footer class="doc-foot">TodooCard · GitHub 离散像素化算法调研 · 生成于 docs/image-discretization-algorithms.html</footer>
+</div>
+</body>
+</html>

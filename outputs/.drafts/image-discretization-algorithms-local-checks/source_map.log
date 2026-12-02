@@ -1,0 +1,20 @@
+draft characters: 54555
+keys used: 145, mapped: 145, missing: 0
+urls checked: 100, not-2xx-or-gh-error: 17
+CHECK https://doi.org/10.1145/1618452.1618508 -> 403 https://dl.acm.org/doi/10.1145/1618452.1618508
+CHECK https://doi.org/10.1145/2508363.2508408 -> 403 https://dl.acm.org/doi/10.1145/2508363.2508408
+CHECK https://doi.org/10.1145/2766891 -> 403 https://dl.acm.org/doi/10.1145/2766891
+CHECK https://doi.org/10.1145/3272127.3275082 -> 403 https://dl.acm.org/doi/10.1145/3272127.3275082
+CHECK https://doi.org/10.1145/383259.383326 -> 403 https://dl.acm.org/doi/10.1145/383259.383326
+CHECK https://doi.org/10.1145/965145.801294 -> 403 https://dl.acm.org/doi/10.1145/965145.801294
+CHECK https://github.com/paperlesspaper/epdoptimize/blob/main/docs/gamut-error-diffusion.md -> 429 https://github.com/paperlesspaper/epdoptimize/blob/main/docs/gamut-error-diffusion.md
+CHECK https://helpx.adobe.com/photoshop/using/color-modes.html -> 403 https://helpx.adobe.com/photoshop/using/color-modes.html
+CHECK https://helpx.adobe.com/photoshop/using/converting-color-modes.html -> 403 https://helpx.adobe.com/photoshop/using/converting-color-modes.html
+CHECK https://patents.google.com/patent/US10353266B2/en -> 503 https://patents.google.com/patent/US10353266B2/en
+CHECK https://patents.google.com/patent/US10467984B2/en -> 503 https://patents.google.com/patent/US10467984B2/en
+CHECK https://patents.google.com/patent/US9811923B2/en -> 503 https://patents.google.com/patent/US9811923B2/en
+CHECK https://patents.google.com/patent/WO2022094384A1/en -> 503 https://patents.google.com/patent/WO2022094384A1/en
+CHECK https://patents.justia.com/patent/10353266 -> 403 https://patents.justia.com/patent/10353266
+CHECK https://patents.justia.com/patent/10467984 -> 403 https://patents.justia.com/patent/10467984
+CHECK https://raw.githubusercontent.com/astropulse/pixelart/main/README.md -> 404 https://raw.githubusercontent.com/astropulse/pixelart/main/README.md
+CHECK https://www.sciencedirect.com/science/article/abs/pii/S009784932100008X -> 403 https://www.sciencedirect.com/science/article/abs/pii/S009784932100008X

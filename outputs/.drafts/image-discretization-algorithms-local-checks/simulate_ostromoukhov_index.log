@@ -1,0 +1,91 @@
+coefficient table rows parsed from Swift source: 256
+== synthetic horizontal gray ramp (256x64, 16384 px)
+  [as_is] distinct rows used: 128 / 256
+      row   0 (13,0,5)/18 ->  51.10% of pixels
+      row 125 (65,18,17)/100 ->   0.74% of pixels
+      row 118 (355,136,109)/600 ->   0.70% of pixels
+      row 109 (155,86,59)/300 ->   0.67% of pixels
+      row 106 (5,3,2)/10 ->   0.66% of pixels
+      row 120 (365,128,107)/600 ->   0.65% of pixels
+      share of pixels that fell to row 0: 51.10%
+  [intent] distinct rows used: 256 / 256
+      row 255 (13,0,5)/18 ->   2.36% of pixels
+      row   0 (13,0,5)/18 ->   2.13% of pixels
+      row 165 (35,14,11)/60 ->   0.73% of pixels
+      row 147 (305,176,119)/600 ->   0.73% of pixels
+      row 118 (355,136,109)/600 ->   0.72% of pixels
+      row 122 (25,8,7)/40 ->   0.70% of pixels
+      share of pixels that fell to row 0: 2.13%
+  pixels whose chosen palette colour differs between as_is and intent: 33.09%
+== synthetic solid 8-bit gray 128 (64x64, 4096 px)
+  [as_is] distinct rows used: 100 / 256
+      row   0 (13,0,5)/18 ->  50.00% of pixels
+      row  83 (4,1,1)/6 ->   1.78% of pixels
+      row  80 (4,1,1)/6 ->   1.76% of pixels
+      row  84 (4,1,1)/6 ->   1.73% of pixels
+      row  81 (4,1,1)/6 ->   1.73% of pixels
+      row  82 (4,1,1)/6 ->   1.66% of pixels
+      share of pixels that fell to row 0: 50.00%
+  [intent] distinct rows used: 199 / 256
+      row 173 (4,1,1)/6 ->   1.34% of pixels
+      row  99 (5,3,2)/10 ->   1.32% of pixels
+      row 176 (4,1,1)/6 ->   1.22% of pixels
+      row 178 (4,1,1)/6 ->   1.22% of pixels
+      row 182 (172,181,37)/390 ->   1.20% of pixels
+      row 174 (4,1,1)/6 ->   1.20% of pixels
+      share of pixels that fell to row 0: 0.00%
+  pixels whose chosen palette colour differs between as_is and intent: 48.46%
+== synthetic 2D gray gradient (256x256, 65536 px)
+  [as_is] distinct rows used: 128 / 256
+      row   0 (13,0,5)/18 ->  51.17% of pixels
+      row 121 (185,62,53)/300 ->   0.73% of pixels
+      row 115 (85,37,28)/150 ->   0.71% of pixels
+      row 113 (55,26,19)/100 ->   0.70% of pixels
+      row 107 (5,3,2)/10 ->   0.70% of pixels
+      row 124 (385,112,103)/600 ->   0.69% of pixels
+      share of pixels that fell to row 0: 51.17%
+  [intent] distinct rows used: 256 / 256
+      row 255 (13,0,5)/18 ->   1.65% of pixels
+      row   0 (13,0,5)/18 ->   1.61% of pixels
+      row 122 (25,8,7)/40 ->   0.69% of pixels
+      row 124 (385,112,103)/600 ->   0.68% of pixels
+      row 128 (4,1,1)/6 ->   0.68% of pixels
+      row 112 (65,32,23)/120 ->   0.67% of pixels
+      share of pixels that fell to row 0: 1.61%
+  pixels whose chosen palette colour differs between as_is and intent: 41.72%
+== logo_528x792.bmp (528x792, 418176 px)
+  [as_is] distinct rows used: 256 / 256
+      row   0 (13,0,5)/18 ->  46.65% of pixels
+      row  81 (4,1,1)/6 ->   0.65% of pixels
+      row  79 (4,1,1)/6 ->   0.63% of pixels
+      row  78 (4,1,1)/6 ->   0.62% of pixels
+      row  85 (4,1,1)/6 ->   0.62% of pixels
+      row  76 (119,47,29)/195 ->   0.62% of pixels
+      share of pixels that fell to row 0: 46.65%
+  [intent] distinct rows used: 256 / 256
+      row 255 (13,0,5)/18 ->   2.32% of pixels
+      row  95 (5,3,2)/10 ->   0.70% of pixels
+      row  87 (95,29,26)/150 ->   0.69% of pixels
+      row 103 (5,3,2)/10 ->   0.69% of pixels
+      row  97 (5,3,2)/10 ->   0.69% of pixels
+      row  98 (5,3,2)/10 ->   0.69% of pixels
+      share of pixels that fell to row 0: 0.66%
+  pixels whose chosen palette colour differs between as_is and intent: 44.01%
+== screenshot_528x792.bmp (528x792, 418176 px)
+  [as_is] distinct rows used: 256 / 256
+      row   0 (13,0,5)/18 ->  61.33% of pixels
+      row  37 (2005,1160,1539)/4704 ->   2.06% of pixels
+      row  36 (71,40,57)/168 ->   1.64% of pixels
+      row  35 (657,360,551)/1568 ->   1.12% of pixels
+      row  30 (627,338,505)/1470 ->   0.86% of pixels
+      row  31 (1227,638,1075)/2940 ->   0.80% of pixels
+      share of pixels that fell to row 0: 61.33%
+  [intent] distinct rows used: 256 / 256
+      row 255 (13,0,5)/18 ->   8.77% of pixels
+      row   0 (13,0,5)/18 ->   4.52% of pixels
+      row 172 (4,1,1)/6 ->   1.47% of pixels
+      row 156 (5,3,2)/10 ->   1.42% of pixels
+      row 155 (5,3,2)/10 ->   1.33% of pixels
+      row 151 (5,3,2)/10 ->   1.30% of pixels
+      share of pixels that fell to row 0: 4.52%
+  pixels whose chosen palette colour differs between as_is and intent: 22.61%
