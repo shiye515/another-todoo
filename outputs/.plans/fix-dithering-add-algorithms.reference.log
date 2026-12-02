@@ -1,0 +1,190 @@
+## 1. Bayer 8x8 (recursive definition) and checks
+    0 32  8 40  2 34 10 42
+   48 16 56 24 50 18 58 26
+   12 44  4 36 14 46  6 38
+   60 28 52 20 62 30 54 22
+    3 35 11 43  1 33  9 41
+   51 19 59 27 49 17 57 25
+   15 47  7 39 13 45  5 37
+   63 31 55 23 61 29 53 21
+
+## 2. Oklab matrix cross-check: linear-sRGB path vs XYZ path (should agree to ~1e-5)
+   white    sRGB=(255, 255, 255)  XYZ=(0.9505, 1.0000, 1.0888)  Oklab=(1.000000, 0.000000, 0.000000)  Lab=(100.0000, -0.0000, 0.0000)  Lab->sRGB=(255, 255, 255)  |ok_srgb-ok_xyz|=8.6e-05
+   red      sRGB=(255, 0, 0)  XYZ=(0.4125, 0.2127, 0.0193)  Oklab=(0.627955, 0.224863, 0.125846)  Lab=(53.2408, 80.0925, 67.2032)  Lab->sRGB=(255, 0, 0)  |ok_srgb-ok_xyz|=4.7e-05
+   green    sRGB=(0, 255, 0)  XYZ=(0.3576, 0.7152, 0.1192)  Oklab=(0.866440, -0.233888, 0.179498)  Lab=(87.7347, -86.1827, 83.1793)  Lab->sRGB=(0, 255, 0)  |ok_srgb-ok_xyz|=8.1e-05
+   blue     sRGB=(0, 0, 255)  XYZ=(0.1804, 0.0722, 0.9503)  Oklab=(0.452014, -0.032457, -0.311528)  Lab=(32.2970, 79.1875, -107.8602)  Lab->sRGB=(0, 0, 255)  |ok_srgb-ok_xyz|=8.3e-05
+   yellow   sRGB=(255, 255, 0)  XYZ=(0.7700, 0.9278, 0.1385)  Oklab=(0.967983, -0.071369, 0.198570)  Lab=(97.1393, -21.5537, 94.4780)  Lab->sRGB=(255, 255, 0)  |ok_srgb-ok_xyz|=8.5e-05
+   gray128  sRGB=(128, 128, 128)  XYZ=(0.2052, 0.2159, 0.2350)  Oklab=(0.599871, 0.000000, 0.000000)  Lab=(53.5850, -0.0000, 0.0000)  Lab->sRGB=(128, 128, 128)  |ok_srgb-ok_xyz|=5.2e-05
+   gray64   sRGB=(64, 64, 64)  XYZ=(0.0487, 0.0513, 0.0558)  Oklab=(0.371495, 0.000000, 0.000000)  Lab=(27.0934, -0.0000, 0.0000)  Lab->sRGB=(64, 64, 64)  |ok_srgb-ok_xyz|=3.2e-05
+   gray200  sRGB=(200, 200, 200)  XYZ=(0.5490, 0.5776, 0.6289)  Oklab=(0.832794, 0.000000, 0.000000)  Lab=(80.6041, -0.0000, 0.0000)  Lab->sRGB=(200, 200, 200)  |ok_srgb-ok_xyz|=7.2e-05
+
+## 3. nearest palette colour per metric
+   (128, 128, 128)  rgb=W  oklab=R  lab76=W  linearRGB=B
+   (64, 64, 64)    rgb=B  oklab=U  lab76=B  linearRGB=B
+   (200, 200, 200)  rgb=W  oklab=W  lab76=W  linearRGB=W
+   (128, 64, 32)   rgb=R  oklab=R  lab76=B  linearRGB=B
+   (224, 172, 105)  rgb=Y  oklab=Y  lab76=W  linearRGB=R
+   (40, 40, 160)   rgb=U  oklab=U  lab76=U  linearRGB=B
+   (0, 128, 0)     rgb=G  oklab=G  lab76=G  linearRGB=B
+   (160, 160, 80)  rgb=Y  oklab=R  lab76=W  linearRGB=B
+   (90, 60, 30)    rgb=B  oklab=R  lab76=B  linearRGB=B
+   (180, 40, 40)   rgb=R  oklab=R  lab76=R  linearRGB=B
+   (30, 30, 90)    rgb=B  oklab=U  lab76=B  linearRGB=B
+   (200, 200, 230)  rgb=W  oklab=W  lab76=W  linearRGB=W
+
+## 4. tone mapping (g=1.25, chroma x1.30)
+   (0, 0, 0)      -> (0, 0, 0)
+   (255, 255, 255) -> (255, 255, 255)
+   (74, 74, 74)   -> (65, 65, 65)
+   (128, 128, 128) -> (130, 130, 130)
+   (64, 64, 64)   -> (54, 54, 54)
+   (192, 192, 192) -> (206, 206, 206)
+   (255, 0, 0)    -> (255, 0, 0)
+   (200, 120, 60) -> (219, 118, 35)
+   (20, 20, 20)   -> (12, 12, 12)
+   (240, 240, 240) -> (248, 248, 248)
+
+## 5. Ostromoukhov index
+   value=(0, 0, 0)        -> index 0  row=(13, 0, 5)
+   value=(128, 128, 128)  -> index 128  row=(4, 1, 1)
+   value=(128.0, 0.0, 0.0) -> index 38  row=(337, 200, 247)
+   value=(200, 200, 200)  -> index 200  row=(2311, 1880, 513)
+   value=(255, 255, 255)  -> index 255  row=(13, 0, 5)
+   value=(300, 300, 300)  -> index 255  row=(13, 0, 5)
+
+## 6. expected outputs (letters: B black, W white, Y yellow, R red, U blue, G green)
+   --- FS serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+   --- FS raster (old behaviour), 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+   --- Atkinson serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBBWWBBW
+       BBWWBBWW
+       WWBBWWBB
+       WBBWWBBW
+   --- JJN serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       WBBWBWBW
+   --- Sierra serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+   --- Stucki serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+   --- Burkes serpentine, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+   --- Ostromoukhov FIXED, 8x4 gray64  counts={'B': 26, 'W': 6}
+       BBBBWBBB
+       BBWBBBWB
+       BWBBBWBB
+       BBBBWBBB
+   --- Ostromoukhov LEGACY, 8x4 gray64  counts={'B': 25, 'W': 7}
+       BBBBWBBB
+       BBWBBBWB
+       BWBBWBBB
+       BBWBBBWB
+   --- Ostromoukhov FIXED, 8x4 gray128  counts={'B': 16, 'W': 16}
+       WBWBWBWB
+       BWBWBWBW
+       WBBWBWBW
+       BWBWBWBW
+   --- FS + linear light, 8x8 gray128  counts={'B': 52, 'W': 12}
+       BBBBBBBB
+       BBWBWBWB
+       BBBBBBBB
+       BWBWBBWB
+       BBBBBWBB
+       WBBWBBBB
+       BBBBBWBB
+       BWBWBBBB
+   --- FS + oklab, 8x4 (128,64,32)  counts={'B': 1, 'G': 7, 'R': 19, 'U': 5}
+       RRRRRRRR
+       GUGUGUGR
+       RRRRRRRR
+       RBGUGUGR
+   --- FS + lab76, 8x4 (128,64,32)  counts={'B': 16, 'R': 10, 'W': 3, 'Y': 3}
+       BRBWBRBR
+       BYRBRBWB
+       BBWBYBRB
+       RBRBRBYR
+   --- FS + rgb, 8x4 (128,64,32)  counts={'B': 9, 'G': 5, 'R': 13, 'U': 2, 'W': 1, 'Y': 2}
+       RBRBRBRB
+       GRGRGRGR
+       RBRURBRG
+       BWBYBYUR
+   --- FS serpentine 8x3 gray128 with a white pixel at (x=3,y=1), preserveExactColors=False
+       WBWBWBWB
+       WBWWBWBW
+       BWBWBWBW
+   --- FS serpentine 8x3 gray128 with a white pixel at (x=3,y=1), preserveExactColors=True
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+
+## 7. Yliluoma
+   (128, 128, 128) plan=(B, W, t=0.501961)  8x8 counts={'B': 31, 'W': 33}
+   (200, 200, 200) plan=(B, W, t=0.784314)  8x8 counts={'B': 13, 'W': 51}
+   (64, 64, 64)   plan=(B, W, t=0.250980)  8x8 counts={'B': 47, 'W': 17}
+   (255, 0, 0)    plan=(R, R, t=0.000000)  8x8 counts={'R': 64}
+   (0, 0, 0)      plan=(B, B, t=0.000000)  8x8 counts={'B': 64}
+   (255, 255, 255) plan=(W, W, t=0.000000)  8x8 counts={'W': 64}
+   (128, 64, 32)  plan=(R, G, t=0.334356)  8x8 counts={'G': 22, 'R': 42}
+   (90, 60, 30)   plan=(B, Y, t=0.274997)  8x8 counts={'B': 46, 'Y': 18}
+   (224, 172, 105) plan=(Y, U, t=0.274353)  8x8 counts={'U': 18, 'Y': 46}
+   --- Yliluoma 8x8 gray128
+       WWWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+       WBWBWBWB
+       BWBWBWBW
+
+## 8. kernel weight sums
+   floydSteinberg     sum=16 divisor=16 OK
+   atkinson           sum= 6 divisor= 8 (sum < divisor: part of the error is dropped by design)
+   jarvisJudiceNinke  sum=48 divisor=48 OK
+   stucki             sum=42 divisor=42 OK
+   burkes             sum=32 divisor=32 OK
+   sierra             sum=32 divisor=32 OK
+   sierraTwoRow       sum=16 divisor=16 OK
+   sierraLite         sum= 4 divisor= 4 OK
+
+## 9. extra vectors
+   tone map (119, 119, 119) -> (119, 119, 119)   (L* = 50.0344)
+   tone map (118, 118, 118) -> (118, 118, 118)   (L* = 49.6370)
+   tone map (119, 60, 30)  -> (117, 44, 3)   (L* = 32.3660)
+   --- FS serpentine, 8x3: row0 gray128, row1 = 4x gray64 + 4x gray192, row2 gray128
+       WBWBWBWB
+       BBBBWWWW
+       WWBWBBBW
+   --- FS raster, 8x3: row0 gray128, row1 = 4x gray64 + 4x gray192, row2 gray128
+       WBWBWBWB
+       BBBBWWWW
+       WBWWBBWB
+   --- FS serpentine, 8x3: column 0 pure white, rest gray128
+       WWBWBWBW
+       WBWBWBWB
+       WWBWBWBW
+   --- FS raster, 8x3: column 0 pure white, rest gray128
+       WWBWBWBW
+       WBWBWBWB
+       WWBWBWBW
+   linearize: 0 -> 0.00000000, 0.04045 -> 0.00313080, 0.5 -> 0.21404114, 0.74902 -> 0.52099618, 1 -> 1.00000000
+   delinearize(0.21586) = 0.501960

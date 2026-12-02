@@ -47,4 +47,36 @@ final class QuantizedVariantTests: XCTestCase {
         XCTAssertEqual(Set(fileNames).count, fileNames.count)
         XCTAssertTrue(fileNames.allSatisfy { !$0.isEmpty })
     }
+
+    func testNewVariantsAreRegistered() {
+        let newIDs = [
+            "jjn", "stucki", "burkes", "sierra", "yliluoma",
+            "tonemap-floyd", "lab-floyd", "oklab-floyd", "linear-floyd", "preserve-floyd",
+        ]
+        for id in newIDs {
+            let variant = QuantizedVariant.implementedVariant(withID: id)
+            XCTAssertNotNil(variant, "\(id) 应为已实现变体")
+            XCTAssertFalse(variant?.isPlanned ?? true, "\(id) 不得是规划中变体")
+            XCTAssertEqual(variant?.fileName, "\(id).png", "\(id) 的文件名应为 <id>.png")
+        }
+        XCTAssertEqual(QuantizedVariant.implemented.count, 15, "已实现变体共 15 个")
+        let fileNames = QuantizedVariant.implemented.map(\.fileName)
+        XCTAssertEqual(Set(fileNames).count, fileNames.count, "文件名互不相同")
+    }
+
+    func testRevisions() {
+        let newIDs = [
+            "jjn", "stucki", "burkes", "sierra", "yliluoma",
+            "tonemap-floyd", "lab-floyd", "oklab-floyd", "linear-floyd", "preserve-floyd",
+        ]
+        for id in ["floyd", "atkinson", "ostromoukhov"] + newIDs {
+            XCTAssertEqual(
+                QuantizedVariant.implementedVariant(withID: id)?.revision, 2,
+                "\(id) 的 revision 应为 2"
+            )
+        }
+        XCTAssertEqual(QuantizedVariant.implementedVariant(withID: "plain")?.revision, 1)
+        XCTAssertEqual(QuantizedVariant.implementedVariant(withID: "lineart")?.revision, 1)
+        XCTAssertEqual(QuantizedVariant.quantizerRevision, 2)
+    }
 }

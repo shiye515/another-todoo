@@ -247,6 +247,54 @@ final class ImageLibraryTests: XCTestCase {
         )
     }
 
+    // MARK: - 量化器修订号失效
+
+    private var quantizerRevisionURL: URL { directory.appendingPathComponent("quantizer-revision.txt") }
+
+    func testQuantizerRevisionInvalidatesOnlyChangedVariants() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        await library.generateVariants(for: entry)
+
+        // 升级后首次启动的状态：边车文件尚不存在；dithered/quantized 写入垃圾数据便于区分。
+        let junk = Data("junk".utf8)
+        let ditheredURL = entryDirectory(entry).appendingPathComponent("dithered.png")
+        let quantizedURL = entryDirectory(entry).appendingPathComponent("quantized.png")
+        try junk.write(to: ditheredURL)
+        try junk.write(to: quantizedURL)
+        let floyd = try XCTUnwrap(QuantizedVariant.implementedVariant(withID: "floyd"))
+        library.selectVariant(floyd, for: library.entries[0])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: quantizerRevisionURL.path))
+
+        // 第一次调用：没有边车文件 → 按修订号 1 处理，删除修订号 2 的变体，修订号 1 的变体与成品图保留。
+        library.invalidateOutdatedVariantImages()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ditheredURL.path), "dithered.png 应被删除待补建")
+        XCTAssertEqual(try Data(contentsOf: quantizedURL), junk, "quantized.png（修订号 1）不应被删除")
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent("processed.png").path),
+            "成品图不应被删除"
+        )
+        XCTAssertEqual(library.entries.first?.selectedVariantID, "floyd", "选中状态不应被改动")
+        XCTAssertEqual(try String(contentsOf: quantizerRevisionURL, encoding: .utf8), "2", "边车文件应记录当前修订号")
+
+        // 补建后 dithered.png 回来且不再是垃圾数据。
+        await library.regenerateMissingVariantImages()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ditheredURL.path))
+        XCTAssertNotEqual(try Data(contentsOf: ditheredURL), junk)
+
+        // 边车已是当前修订号：再次调用是无操作。
+        library.invalidateOutdatedVariantImages()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ditheredURL.path), "不应重复删除")
+
+        // 模拟后续再升级（边车 = 1）：只删修订号 2 的变体，quantized.png 的字节不动。
+        try "1".write(to: quantizerRevisionURL, atomically: true, encoding: .utf8)
+        library.invalidateOutdatedVariantImages()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ditheredURL.path))
+        XCTAssertEqual(try Data(contentsOf: quantizedURL), junk, "修订号未变化的 quantized.png 不应被重算")
+        XCTAssertEqual(try String(contentsOf: quantizerRevisionURL, encoding: .utf8), "2")
+    }
+
     // MARK: - 变体选中持久化
 
     private var manifestURL: URL { directory.appendingPathComponent("manifest.json") }

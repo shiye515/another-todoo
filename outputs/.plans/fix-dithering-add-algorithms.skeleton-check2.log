@@ -1,0 +1,15 @@
+extracted B.6: 26 lines, first = /// 库目录下记录"已应用的量化器修订号"的边车文件。
+extracted B.7: 47 lines, first = /// 用逐像素的 RGB 构造 8-bit RGBA 图；pixels 按行优先排列，长度必须等于 width × height。
+extracted pixelBytes: 14 lines, first = private func pixelBytes(_ image: CGImage) throws -> [UInt8] {
+A  no sidecar       : kept plain+lineart, deleted the revision-2 variants, selection intact, sidecar=2
+B  sidecar == current: no-op
+C  sidecar == 1      : deleted the revision-2 variants only, plain bytes untouched, sidecar=2
+D  unparsable sidecar: treated as 1
+E  sidecar ' 2\n'    : equals current, no-op
+F  sidecar == 3      : nothing deleted, sidecar rewritten to 2
+G  empty library     : sidecar written
+helpers: makeCGImage/pixelBytes keep the caller's row order
+helpers: letters() returns the top row first and matches a known grid
+helpers: letters() rejects a non-palette pixel
+ALL SNIPPETS COMPILED AND RAN
+exit status: 0

@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | `macos/Models/QuantizedVariant.swift` | **变体注册表**（id / 名称 / 说明 / 文件名 / 算法映射）——唯一扩展入口 | ★★★ 必改 |
 | `macos/Services/QuantizationAlgorithm.swift` | 抖动算法枚举 + 查表数据（如 Ostromoukhov 系数表） | ★★★ 必改 |
-| `macos/Services/ImageProcessor.swift` | `computeQuantized(_:algorithm:)` 量化主循环 + `diffuseError` 扩散核 | ★★★ 必改 |
+| `macos/Services/ImageProcessor.swift` | `computeQuantized(_:algorithm:prePass:options:)` 量化主循环（统一的误差扩散扫描） | ★★★ 必改 |
 | `macos/Services/ImageLibrary.swift` | 持久化/缓存/按变体重算/缺失自动补建（文件名约定 `<id>.png`，旧两个沿用 `quantized.png`/`dithered.png`） | ★ 通常不动 |
 | `macos/Views/ImageDetailView.swift` | 变体卡片（注册表数据驱动，自动出新卡） | ★ 通常不动 |
 | `macos/Tests/QuantizationAlgorithmTests.swift` | 算法输出约束测试 | ★★★ 必加用例 |
@@ -22,6 +22,7 @@
 - 新变体文件名按 `<variant-id>.png`，存量 `quantized.png`/`dithered.png` 勿改名（数据迁移成本）。
 - 缺失文件在启动时**自动补建**，新算法天然被该机制覆盖。
 - 「规划中」变体（`isPlanned: true`）只出占位卡，不参与计算/持久化/选中/发送。
+- 存量变体的输出发生变化时，把它的 `revision` 与 `QuantizedVariant.quantizerRevision` 一起加 1，库里的旧图会自动重算。
 
 ## 2. 提示词五段式结构
 
@@ -48,9 +49,10 @@
 - 注册表：在 QuantizedVariant.registry 追加变体 id "<id>"，名称 "<名称>"，
   说明 "<卡片说明文案>"，文件名 "<id>.png"，isPlanned: false；
   不要改动既有变体的 id 与文件名。
-- 输出约束：六色调色板（黑白黄红蓝绿）、528×792、确定性输出；实现放在
-  QuantizationAlgorithm + ImageProcessor.diffuseError，不要动 ImageLibrary
-  与传输/裁剪流程。
+- 输出约束：六色调色板（黑白黄红蓝绿）、528×792、确定性输出；误差扩散核写在
+  QuantizationAlgorithm 的核表（ErrorDiffusionKernel，新增核 = 加一个枚举 case 并给出核表），
+  主循环只保留一份 ImageProcessor.computeQuantized；变体可用 QuantizationOptions
+  声明色彩度量、线性光、色调映射、精确色保护。不要动传输/裁剪流程。
 - 测试：QuantizationAlgorithmTests 增加用例——输出仅含调色板色、纯黑/纯白输入
   不变、中灰输入产生抖动混合、同输入两次输出一致；查表数据加不变量测试
   （条目数、归一化和、对称性）。

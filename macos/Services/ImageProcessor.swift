@@ -498,7 +498,6 @@ final class ImageProcessor: ObservableObject {
     }
 
     nonisolated private static func rotateHalf(_ image: CGImage) throws -> CGImage {
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(
             data: nil,
             width: image.width,
@@ -520,11 +519,12 @@ final class ImageProcessor: ObservableObject {
     }
 
 
-    /// 六色量化（风格化前置 + 可选误差扩散抖动）。纯像素计算，可在任意线程执行。
+    /// 六色量化（可选的风格化前置 + 可选的色调映射前置 + 六色映射）。纯像素计算，可在任意线程执行。
     nonisolated static func computeQuantized(
         _ image: CGImage,
         algorithm: QuantizationAlgorithm,
-        prePass: QuantizationPrePass = .identity
+        prePass: QuantizationPrePass = .identity,
+        options: QuantizationOptions = .standard
     ) throws -> CGImage {
         let input: CGImage
         switch prePass {
@@ -533,8 +533,15 @@ final class ImageProcessor: ObservableObject {
         case .lineArt:
             input = try LineArtQuantizer.extract(image)
         }
-        let width = input.width
-        let height = input.height
+        // 色调映射前置：在风格化前置之后、量化之前逐像素施加。
+        let mapped: CGImage
+        if let toneMapping = options.toneMapping {
+            mapped = try applyToneMapping(input, toneMapping)
+        } else {
+            mapped = input
+        }
+        let width = mapped.width
+        let height = mapped.height
 
         guard let sourceContext = CGContext(
             data: nil,
@@ -547,79 +554,35 @@ final class ImageProcessor: ObservableObject {
         ) else {
             throw ImageProcessorError.renderFailed
         }
-        sourceContext.draw(input, in: CGRect(x: 0, y: 0, width: width, height: height))
+        sourceContext.draw(mapped, in: CGRect(x: 0, y: 0, width: width, height: height))
         guard let sourceData = sourceContext.makeImage(),
               let dataProvider = sourceData.dataProvider,
               let cfData = dataProvider.data,
               let pixelPointer = CFDataGetBytePtr(cfData) else {
             throw ImageProcessorError.renderFailed
         }
+        let rgba = [UInt8](UnsafeBufferPointer(start: pixelPointer, count: width * height * 4))
 
-        var working = [Float](repeating: 0, count: width * height * 4)
-        for index in 0..<(width * height) {
-            let offset = index * 4
-            working[offset] = Float(pixelPointer[offset])
-            working[offset + 1] = Float(pixelPointer[offset + 1])
-            working[offset + 2] = Float(pixelPointer[offset + 2])
-            working[offset + 3] = 255
+        let indices: [Int]
+        if algorithm == .yliluoma {
+            indices = YliluomaDither.quantize(rgba: rgba, width: width, height: height)
+        } else {
+            indices = quantizeWithErrorDiffusion(
+                rgba: rgba,
+                width: width,
+                height: height,
+                algorithm: algorithm,
+                options: options
+            )
         }
 
-        let palette: [(UInt8, UInt8, UInt8)] = [
-            (0, 0, 0),
-            (255, 255, 255),
-            (255, 255, 0),
-            (255, 0, 0),
-            (0, 0, 255),
-            (0, 255, 0)
-        ]
-
         var output = [UInt8](repeating: 255, count: width * height * 4)
-        for y in 0..<height {
-            // Ostromoukhov 采用蛇形扫描（论文推荐），其余算法逐行扫描。
-            let serpentine = algorithm == .ostromoukhov && y % 2 == 1
-            for step in 0..<width {
-                let x = serpentine ? width - 1 - step : step
-                let index = y * width + x
-                let offset = index * 4
-                let red = working[offset]
-                let green = working[offset + 1]
-                let blue = working[offset + 2]
-
-                var selected = palette[1]
-                var selectedDistance = Float.greatestFiniteMagnitude
-                for color in palette {
-                    let dr = red - Float(color.0)
-                    let dg = green - Float(color.1)
-                    let db = blue - Float(color.2)
-                    let distance = dr * dr + dg * dg + db * db
-                    if distance < selectedDistance {
-                        selectedDistance = distance
-                        selected = color
-                    }
-                }
-
-                output[offset] = selected.0
-                output[offset + 1] = selected.1
-                output[offset + 2] = selected.2
-                output[offset + 3] = 255
-
-                if algorithm != .none {
-                    let errorRed = red - Float(selected.0)
-                    let errorGreen = green - Float(selected.1)
-                    let errorBlue = blue - Float(selected.2)
-                    diffuseError(
-                        algorithm,
-                        &working,
-                        width: width,
-                        height: height,
-                        x: x,
-                        y: y,
-                        red: errorRed,
-                        green: errorGreen,
-                        blue: errorBlue
-                    )
-                }
-            }
+        for (index, paletteIndex) in indices.enumerated() {
+            let color = Palette.sixColors[paletteIndex]
+            output[index * 4] = color.r
+            output[index * 4 + 1] = color.g
+            output[index * 4 + 2] = color.b
+            output[index * 4 + 3] = 255
         }
 
         guard let outputContext = CGContext(
@@ -641,69 +604,162 @@ final class ImageProcessor: ObservableObject {
         return result
     }
 
-    /// 按算法将量化误差扩散到未处理邻居。
-    nonisolated private static func diffuseError(
-        _ algorithm: QuantizationAlgorithm,
-        _ working: inout [Float],
-        width: Int,
-        height: Int,
-        x: Int,
-        y: Int,
-        red: Float,
-        green: Float,
-        blue: Float
-    ) {
-        switch algorithm {
-        case .none:
-            break
-        case .floydSteinberg:
-            // 7/16 右，3/16 左下，5/16 下，1/16 右下。
-            addError(&working, width: width, height: height, x: x + 1, y: y, red: red, green: green, blue: blue, weight: 7.0 / 16.0)
-            addError(&working, width: width, height: height, x: x - 1, y: y + 1, red: red, green: green, blue: blue, weight: 3.0 / 16.0)
-            addError(&working, width: width, height: height, x: x, y: y + 1, red: red, green: green, blue: blue, weight: 5.0 / 16.0)
-            addError(&working, width: width, height: height, x: x + 1, y: y + 1, red: red, green: green, blue: blue, weight: 1.0 / 16.0)
-        case .atkinson:
-            // 六个邻居各 1/8，只传播 3/4 误差（丢弃 1/4，对比度更高）。
-            let weight: Float = 1.0 / 8.0
-            addError(&working, width: width, height: height, x: x + 1, y: y, red: red, green: green, blue: blue, weight: weight)
-            addError(&working, width: width, height: height, x: x + 2, y: y, red: red, green: green, blue: blue, weight: weight)
-            addError(&working, width: width, height: height, x: x - 1, y: y + 1, red: red, green: green, blue: blue, weight: weight)
-            addError(&working, width: width, height: height, x: x, y: y + 1, red: red, green: green, blue: blue, weight: weight)
-            addError(&working, width: width, height: height, x: x + 1, y: y + 1, red: red, green: green, blue: blue, weight: weight)
-            addError(&working, width: width, height: height, x: x, y: y + 2, red: red, green: green, blue: blue, weight: weight)
-        case .ostromoukhov:
-            // 可变系数误差扩散：按当前亮度查表，蛇形扫描方向决定前向。
-            let luma = 0.299 * red + 0.587 * green + 0.114 * blue
-            let index = Int((min(max(luma, 0), 255) / 255.0 * 255.0).rounded())
-            let (d1, d2, d3, sum) = QuantizationAlgorithm.ostromoukhovCoefficients[index]
-            let total = Float(sum)
-            let forward = Float(d1) / total
-            let downBack = Float(d2) / total
-            let down = Float(d3) / total
-            let yIsReversedRow = y % 2 == 1 && height > 0 // 与扫描行方向一致
-            let direction = (algorithm == .ostromoukhov && yIsReversedRow) ? -1 : 1
-            addError(&working, width: width, height: height, x: x + direction, y: y, red: red, green: green, blue: blue, weight: forward)
-            addError(&working, width: width, height: height, x: x - direction, y: y + 1, red: red, green: green, blue: blue, weight: downBack)
-            addError(&working, width: width, height: height, x: x, y: y + 1, red: red, green: green, blue: blue, weight: down)
+    /// 对整图施加色调映射前置：逐像素调用 `ColorMath.toneMap`，alpha 保持不变，返回新图。
+    nonisolated static func applyToneMapping(_ image: CGImage, _ toneMapping: ToneMapping) throws -> CGImage {
+        let width = image.width
+        let height = image.height
+
+        guard let sourceContext = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw ImageProcessorError.renderFailed
         }
+        sourceContext.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let sourceData = sourceContext.makeImage(),
+              let dataProvider = sourceData.dataProvider,
+              let cfData = dataProvider.data,
+              let pixelPointer = CFDataGetBytePtr(cfData) else {
+            throw ImageProcessorError.renderFailed
+        }
+
+        var output = [UInt8](repeating: 255, count: width * height * 4)
+        for i in 0..<(width * height) {
+            let mapped = ColorMath.toneMap(
+                r: pixelPointer[i * 4],
+                g: pixelPointer[i * 4 + 1],
+                b: pixelPointer[i * 4 + 2],
+                gamma: toneMapping.gamma,
+                chromaMultiplier: toneMapping.chromaMultiplier
+            )
+            output[i * 4] = mapped.0
+            output[i * 4 + 1] = mapped.1
+            output[i * 4 + 2] = mapped.2
+            output[i * 4 + 3] = pixelPointer[i * 4 + 3]
+        }
+
+        guard let outputContext = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ),
+              let outputBuffer = outputContext.data else {
+            throw ImageProcessorError.renderFailed
+        }
+        memcpy(outputBuffer, output, output.count)
+        guard let result = outputContext.makeImage() else {
+            throw ImageProcessorError.renderFailed
+        }
+        return result
     }
 
-    nonisolated private static func addError(
-        _ working: inout [Float],
-        width: Int,
-        height: Int,
-        x: Int,
-        y: Int,
-        red: Float,
-        green: Float,
-        blue: Float,
-        weight: Float
-    ) {
-        guard x >= 0, x < width, y >= 0, y < height else { return }
-        let offset = (y * width + x) * 4
-        working[offset] += red * weight
-        working[offset + 1] += green * weight
-        working[offset + 2] += blue * weight
+    /// 逐像素量化：返回每个像素的调色板下标。
+    nonisolated private static func quantizeWithErrorDiffusion(
+        rgba: [UInt8], width: Int, height: Int,
+        algorithm: QuantizationAlgorithm, options: QuantizationOptions
+    ) -> [Int] {
+        let count = width * height
+        let palette = Palette.sixColors
+        let metric = options.metric
+
+        // 工作缓冲（线性光或编码空间）；original 是未经误差污染的初值，供受保护像素使用
+        var working = [Double](repeating: 0, count: count * 3)
+        var protected = [Bool](repeating: false, count: count)
+        for i in 0..<count {
+            for c in 0..<3 {
+                let v = Double(rgba[i * 4 + c])
+                working[i * 3 + c] = options.linearLight ? ColorMath.linearize(v / 255.0) : v
+            }
+            if options.preserveExactColors {
+                protected[i] = palette.contains { $0.r == rgba[i * 4] && $0.g == rgba[i * 4 + 1] && $0.b == rgba[i * 4 + 2] }
+            }
+        }
+        let original = working
+
+        // 调色板在工作空间里的值，以及在度量空间里的坐标（各算一次）
+        let paletteWorking: [Double] = palette.flatMap { p -> [Double] in
+            let values = [Double(p.r), Double(p.g), Double(p.b)]
+            return options.linearLight ? values.map { ColorMath.linearize($0 / 255.0) } : values
+        }
+        let palettePoints = (0..<palette.count).map { i in
+            ColorMath.metricPoint(r: paletteWorking[i * 3], g: paletteWorking[i * 3 + 1], b: paletteWorking[i * 3 + 2], metric: metric)
+        }
+        let fixedKernel = algorithm.fixedKernel
+
+        var output = [Int](repeating: 1, count: count)
+        for y in 0..<height {
+            let reversed = options.serpentine && y % 2 == 1
+            let direction = reversed ? -1 : 1
+            for step in 0..<width {
+                let x = reversed ? width - 1 - step : step
+                let i = y * width + x
+                let base = i * 3
+                let useOriginal = protected[i]
+                // 受保护像素读未经误差污染的初值，其余像素读工作值
+                let r = useOriginal ? original[base] : working[base]
+                let g = useOriginal ? original[base + 1] : working[base + 1]
+                let b = useOriginal ? original[base + 2] : working[base + 2]
+
+                let chosen = nearestPaletteIndex(r: r, g: g, b: b, metric: metric, palettePoints: palettePoints)
+                output[i] = chosen
+                if algorithm == .none || useOriginal { continue }
+
+                let er = r - paletteWorking[chosen * 3]
+                let eg = g - paletteWorking[chosen * 3 + 1]
+                let eb = b - paletteWorking[chosen * 3 + 2]
+
+                // taps: (dx, dy, weight)
+                let taps: [(dx: Int, dy: Int, weight: Double)]
+                if let kernel = fixedKernel {
+                    let divisor = Double(kernel.divisor)
+                    taps = kernel.taps.map { ($0.dx, $0.dy, Double($0.numerator) / divisor) }
+                } else {
+                    let index = QuantizationAlgorithm.ostromoukhovCoefficientIndex(r: r, g: g, b: b)
+                    let row = QuantizationAlgorithm.ostromoukhovCoefficients[index]
+                    let sum = Double(row.sum)
+                    taps = [(1, 0, Double(row.d1) / sum), (-1, 1, Double(row.d2) / sum), (0, 1, Double(row.d3) / sum)]
+                }
+                for tap in taps {
+                    let nx = x + tap.dx * direction
+                    let ny = y + tap.dy
+                    guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
+                    let target = (ny * width + nx) * 3
+                    working[target] += er * tap.weight
+                    working[target + 1] += eg * tap.weight
+                    working[target + 2] += eb * tap.weight
+                }
+            }
+        }
+        return output
+    }
+
+    /// 最近的调色板下标；平局取调色板顺序在前的。
+    nonisolated private static func nearestPaletteIndex(
+        r: Double, g: Double, b: Double, metric: ColorMetric, palettePoints: [(Double, Double, Double)]
+    ) -> Int {
+        let point = ColorMath.metricPoint(r: r, g: g, b: b, metric: metric)
+        var best = 0
+        var bestDistance = Double.greatestFiniteMagnitude
+        for (i, p) in palettePoints.enumerated() {
+            let dr = point.0 - p.0
+            let dg = point.1 - p.1
+            let db = point.2 - p.2
+            let distance = dr * dr + dg * dg + db * db
+            if distance < bestDistance {
+                best = i
+                bestDistance = distance
+            }
+        }
+        return best
     }
 }
 

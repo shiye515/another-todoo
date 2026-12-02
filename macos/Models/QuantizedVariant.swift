@@ -28,6 +28,27 @@ struct QuantizedVariant: Identifiable, Hashable {
     let algorithm: QuantizationAlgorithm
     /// 风格化前置处理（六色映射前施加）。
     let prePass: QuantizationPrePass
+    /// 六色映射阶段使用的选项。
+    let options: QuantizationOptions
+    /// 量化器修订号：该变体的算法输出发生变化时 +1。
+    let revision: Int
+    /// 全局量化器修订号（历史最高）。算法输出变化时 +1，并同步提高受影响变体的 revision。
+    static let quantizerRevision = 2
+
+    init(id: String, name: String, subtitle: String, summary: String, isPlanned: Bool,
+         fileName: String, algorithm: QuantizationAlgorithm, prePass: QuantizationPrePass,
+         options: QuantizationOptions = .standard, revision: Int = 1) {
+        self.id = id
+        self.name = name
+        self.subtitle = subtitle
+        self.summary = summary
+        self.isPlanned = isPlanned
+        self.fileName = fileName
+        self.algorithm = algorithm
+        self.prePass = prePass
+        self.options = options
+        self.revision = revision
+    }
 
     static let registry: [QuantizedVariant] = [
         QuantizedVariant(
@@ -48,7 +69,8 @@ struct QuantizedVariant: Identifiable, Hashable {
             isPlanned: false,
             fileName: "dithered.png",
             algorithm: .floydSteinberg,
-            prePass: .identity
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
             id: "atkinson",
@@ -58,7 +80,8 @@ struct QuantizedVariant: Identifiable, Hashable {
             isPlanned: false,
             fileName: "atkinson.png",
             algorithm: .atkinson,
-            prePass: .identity
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
             id: "ostromoukhov",
@@ -68,7 +91,8 @@ struct QuantizedVariant: Identifiable, Hashable {
             isPlanned: false,
             fileName: "ostromoukhov.png",
             algorithm: .ostromoukhov,
-            prePass: .identity
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
             id: "lineart",
@@ -79,6 +103,121 @@ struct QuantizedVariant: Identifiable, Hashable {
             fileName: "lineart.png",
             algorithm: .none,
             prePass: .lineArt
+        ),
+        QuantizedVariant(
+            id: "jjn",
+            name: "Jarvis–Judice–Ninke",
+            subtitle: "误差扩散抖动",
+            summary: "12 邻域误差扩散核，适合照片类图像",
+            isPlanned: false,
+            fileName: "jjn.png",
+            algorithm: .jarvisJudiceNinke,
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "stucki",
+            name: "Stucki",
+            subtitle: "误差扩散抖动",
+            summary: "12 邻域误差扩散核，适合照片类图像",
+            isPlanned: false,
+            fileName: "stucki.png",
+            algorithm: .stucki,
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "burkes",
+            name: "Burkes",
+            subtitle: "误差扩散抖动",
+            summary: "7 邻域误差扩散核，适合照片类图像",
+            isPlanned: false,
+            fileName: "burkes.png",
+            algorithm: .burkes,
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "sierra",
+            name: "Sierra",
+            subtitle: "误差扩散抖动",
+            summary: "10 邻域误差扩散核，适合照片类图像",
+            isPlanned: false,
+            fileName: "sierra.png",
+            algorithm: .sierra,
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "yliluoma",
+            name: "Yliluoma 有序抖动",
+            subtitle: "调色板混色",
+            summary: "按 Bayer 阈值矩阵混合两种调色板色；每个像素只取决于自身颜色与位置",
+            isPlanned: false,
+            fileName: "yliluoma.png",
+            algorithm: .yliluoma,
+            prePass: .identity,
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "tonemap-floyd",
+            name: "色调映射 + Floyd–Steinberg",
+            subtitle: "实验",
+            summary: "抖动前用 S 曲线（g=1.25）提升对比并放大彩度（×1.30），适合照片；参数来自其他面板的实测",
+            isPlanned: false,
+            fileName: "tonemap-floyd.png",
+            algorithm: .floydSteinberg,
+            prePass: .identity,
+            options: QuantizationOptions(toneMapping: ToneMapping()),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "lab-floyd",
+            name: "Lab 距离 + Floyd–Steinberg",
+            subtitle: "实验",
+            summary: "最近色按 CIELAB 距离选取，用于在屏上对照不同色彩度量",
+            isPlanned: false,
+            fileName: "lab-floyd.png",
+            algorithm: .floydSteinberg,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .lab76),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "oklab-floyd",
+            name: "Oklab 距离 + Floyd–Steinberg",
+            subtitle: "实验",
+            summary: "最近色按 Oklab 距离选取，用于在屏上对照；灰色可能偏红",
+            isPlanned: false,
+            fileName: "oklab-floyd.png",
+            algorithm: .floydSteinberg,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .oklab),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "linear-floyd",
+            name: "线性光 + Floyd–Steinberg",
+            subtitle: "实验",
+            summary: "在线性光空间扩散误差，保持平均亮度；用于在屏上对照",
+            isPlanned: false,
+            fileName: "linear-floyd.png",
+            algorithm: .floydSteinberg,
+            prePass: .identity,
+            options: QuantizationOptions(linearLight: true),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "preserve-floyd",
+            name: "精确色保护 + Floyd–Steinberg",
+            subtitle: "文字与线条",
+            summary: "与调色板色完全相同的像素不参与抖动，保持文字、线条与二维码边缘干净",
+            isPlanned: false,
+            fileName: "preserve-floyd.png",
+            algorithm: .floydSteinberg,
+            prePass: .identity,
+            options: QuantizationOptions(preserveExactColors: true),
+            revision: QuantizedVariant.quantizerRevision
         ),
     ]
 

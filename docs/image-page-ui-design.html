@@ -287,6 +287,16 @@ const ALGORITHMS = [
   { id: 'atkinson',name: 'Atkinson',        sub: '误差扩散抖动', note: '对比度略高、细节保留更好' },
   { id: 'ostromoukhov', name: 'Ostromoukhov', sub: '可变系数误差扩散', note: '蓝噪声频谱、纹理均匀，适合大面积渐变' },
   { id: 'lineart', name: '线稿填充',        sub: '线稿 + 纯色填充', note: '卡通化：线稿保结构、色块平涂，适合图形、海报与 Logo' },
+  { id: 'jjn',     name: 'Jarvis–Judice–Ninke', sub: '误差扩散抖动', note: '12 邻域误差扩散核，适合照片类图像' },
+  { id: 'stucki',  name: 'Stucki',         sub: '误差扩散抖动', note: '12 邻域误差扩散核，适合照片类图像' },
+  { id: 'burkes',  name: 'Burkes',         sub: '误差扩散抖动', note: '7 邻域误差扩散核，适合照片类图像' },
+  { id: 'sierra',  name: 'Sierra',         sub: '误差扩散抖动', note: '10 邻域误差扩散核，适合照片类图像' },
+  { id: 'yliluoma', name: 'Yliluoma 有序抖动', sub: '调色板混色', note: '按 Bayer 阈值矩阵混合两种调色板色；每个像素只取决于自身颜色与位置' },
+  { id: 'tonemap-floyd', name: '色调映射 + Floyd–Steinberg', sub: '实验', note: '抖动前用 S 曲线（g=1.25）提升对比并放大彩度（×1.30），适合照片；参数来自其他面板的实测' },
+  { id: 'lab-floyd', name: 'Lab 距离 + Floyd–Steinberg', sub: '实验', note: '最近色按 CIELAB 距离选取，用于在屏上对照不同色彩度量' },
+  { id: 'oklab-floyd', name: 'Oklab 距离 + Floyd–Steinberg', sub: '实验', note: '最近色按 Oklab 距离选取，用于在屏上对照；灰色可能偏红' },
+  { id: 'linear-floyd', name: '线性光 + Floyd–Steinberg', sub: '实验', note: '在线性光空间扩散误差，保持平均亮度；用于在屏上对照' },
+  { id: 'preserve-floyd', name: '精确色保护 + Floyd–Steinberg', sub: '文字与线条', note: '与调色板色完全相同的像素不参与抖动，保持文字、线条与二维码边缘干净' },
 ];
 
 const ENTRIES = [

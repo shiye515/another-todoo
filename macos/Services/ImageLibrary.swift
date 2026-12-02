@@ -65,6 +65,7 @@ final class ImageLibrary: NSObject, ObservableObject {
         guard !loadCompleted else { return }
         loadCompleted = true
         loadFromDisk()
+        invalidateOutdatedVariantImages()
         Task { await regenerateMissingVariantImages() }
     }
 
@@ -99,6 +100,33 @@ final class ImageLibrary: NSObject, ObservableObject {
             saveManifest()
         }
         logger.info("图片库加载完成：\(valid.count) 个条目")
+    }
+
+    /// 库目录下记录"已应用的量化器修订号"的边车文件。
+    private var quantizerRevisionURL: URL {
+        directory.appendingPathComponent("quantizer-revision.txt")
+    }
+
+    /// 量化器修订号升高后，删除修订号高于已应用值的变体量化图（成品图、清单、选中状态不动），
+    /// 随后由缺失补建机制按当前算法重算。
+    func invalidateOutdatedVariantImages() {
+        let current = QuantizedVariant.quantizerRevision
+        let stored = (try? String(contentsOf: quantizerRevisionURL, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard stored != String(current) else { return }
+        // 没有边车文件或内容无法解析：库里的量化图都出自修订号 1 的量化器。
+        let applied = Int(stored ?? "") ?? 1
+        for entry in entries {
+            for variant in QuantizedVariant.implemented where variant.revision > applied {
+                try? FileManager.default.removeItem(at: fileURL(for: entry, file: .variant(variant)))
+            }
+        }
+        imageCache = imageCache.filter { entry in
+            if case .variant = entry.key.file { return false }
+            return true
+        }
+        try? String(current).write(to: quantizerRevisionURL, atomically: true, encoding: .utf8)
+        logger.info("量化器修订号 \(applied, privacy: .public) -> \(current, privacy: .public)：已清除受影响变体的旧量化图")
     }
 
     /// 补建缺失的变体量化图（启动自愈，后台执行）。
@@ -181,7 +209,8 @@ final class ImageLibrary: NSObject, ObservableObject {
             try ImageProcessor.computeQuantized(
                 processed,
                 algorithm: variant.algorithm,
-                prePass: variant.prePass
+                prePass: variant.prePass,
+                options: variant.options
             )
         }.value
     }
