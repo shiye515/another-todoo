@@ -283,8 +283,8 @@ const PALETTE = [
 // 量化算法清单（数据驱动：新增算法在此追加即可）
 const ALGORITHMS = [
   { id: 'plain',   name: '标准量化',        sub: '无抖动',       note: '色块干净、边缘锐利，适合几何图形与文字' },
-  { id: 'lch-nearest', name: 'LCh 距离量化', sub: '实验', note: '最近色按 CIELCh 亮度/彩度/色相距离选取（无抖动），用于在屏上对照' },
-  { id: 'oklch-nearest', name: 'Oklch 距离量化', sub: '实验', note: '最近色按 Oklch 亮度/彩度/色相距离选取（无抖动），用于在屏上对照；灰色可能偏红' },
+  { id: 'lch2000-nearest', name: 'CIEDE2000 距离量化', sub: '实验', note: '最近色按 CIEDE2000 色差选取（无抖动，在屏对照）；CIEDE2000 仅对小色差有效，差色上结果不代表感知' },
+  { id: 'oklch2000-nearest', name: 'Oklch + CIEDE2000 距离量化', sub: '实验', note: '在 Oklch 上套用 CIEDE2000（无抖动，非标准扩展，仅在屏对照）；差色上结果不代表感知' },
   { id: 'lab-nearest', name: 'Lab 距离量化', sub: '实验', note: '最近色按 CIELAB 距离选取（无抖动），用于在屏上对照不同色彩度量' },
   { id: 'oklab-nearest', name: 'Oklab 距离量化', sub: '实验', note: '最近色按 Oklab 距离选取（无抖动），用于在屏上对照；灰色可能偏红' },
   { id: 'floyd',   name: 'Floyd–Steinberg', sub: '误差扩散抖动', note: '渐变过渡自然，适合照片类图像' },

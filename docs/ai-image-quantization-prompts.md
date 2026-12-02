@@ -91,7 +91,7 @@ small text, cursive fonts, photo realism, blur, watermark, logo
    - 想换抖动纹理 → **Stucki**（12 邻域误差扩散核，颗粒细腻均匀，适合照片）
    - 色块少的海报、插画 → **Yliluoma 有序抖动**（按 Bayer 阈值矩阵混两种调色板色，纹理规则）
    - 偏暗、发灰的照片 → **色调映射 + Floyd–Steinberg**（抖动前用 S 曲线提对比、放大彩度，实验参数）
-   - **Lab / LCh / Oklab / Oklch 距离量化**（实验，无抖动）：在屏上对照色彩度量（LCh/Oklch 按亮度/彩度/色相距离），Oklab 下灰色可能偏红；**线性光 + Floyd–Steinberg**（实验）：对照扩散空间
+   - **CIEDE2000 / Oklch+CIEDE2000 / Lab / Oklab 距离量化**（实验，无抖动）：在屏上对照色彩度量；CIEDE2000 仅对小色差有效，oklch 版本为非标准扩展，差色上结果不代表感知，Oklab 下灰色可能偏红；**线性光 + Floyd–Steinberg**（实验）：对照扩散空间
    - 照片上压着文字、线条、二维码 → **精确色保护 + Floyd–Steinberg**（纯调色板色像素不参与抖动，边缘干净）
 4. **选中并发送**：点卡片选中 → 「发送到设备」。
 5. 效果不满意 → 用「重新生成 / 重新量化全部」，或回到第 1 步改提示词（通常是去掉细节、放大主体）。

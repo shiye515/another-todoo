@@ -40,7 +40,8 @@ final class QuantizedVariantTests: XCTestCase {
 
     func testNewVariantsAreRegistered() {
         let newIDs = [
-            "lch-nearest", "oklch-nearest", "lab-nearest", "oklab-nearest",
+            "lch2000-nearest", "oklch2000-nearest",
+            "lab-nearest", "oklab-nearest",
             "stucki", "yliluoma", "tonemap-floyd", "linear-floyd", "preserve-floyd",
         ]
         for id in newIDs {
@@ -56,7 +57,8 @@ final class QuantizedVariantTests: XCTestCase {
 
     func testRevisions() {
         let newIDs = [
-            "lch-nearest", "oklch-nearest", "lab-nearest", "oklab-nearest",
+            "lch2000-nearest", "oklch2000-nearest",
+            "lab-nearest", "oklab-nearest",
             "stucki", "yliluoma", "tonemap-floyd", "linear-floyd", "preserve-floyd",
         ]
         for id in ["floyd", "atkinson", "stucki"] + newIDs {

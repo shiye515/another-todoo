@@ -184,16 +184,16 @@ final class QuantizationAlgorithmTests: XCTestCase {
 
     func testNearestColourPerMetric() throws {
         // design.md 附录 A.3：五种度量下的纯最近邻（.none 算法，1×1 图）。
-        let cases: [(input: (UInt8, UInt8, UInt8), rgb: Character, oklab: Character, lab76: Character, lch: Character, oklch: Character)] = [
-            ((128, 128, 128), "W", "R", "W", "W", "R"),
-            ((64, 64, 64), "B", "U", "B", "B", "U"),
+        let cases: [(input: (UInt8, UInt8, UInt8), rgb: Character, oklab: Character, lab76: Character, lch2000: Character, oklch2000: Character)] = [
+            ((128, 128, 128), "W", "R", "W", "R", "W"),
+            ((64, 64, 64), "B", "U", "B", "B", "B"),
             ((200, 200, 200), "W", "W", "W", "W", "W"),
-            ((128, 64, 32), "R", "R", "B", "B", "R"),
-            ((224, 172, 105), "Y", "Y", "W", "W", "Y"),
+            ((128, 64, 32), "R", "R", "B", "R", "R"),
+            ((224, 172, 105), "Y", "Y", "W", "Y", "W"),
             ((40, 40, 160), "U", "U", "U", "U", "U"),
             ((0, 128, 0), "G", "G", "G", "G", "G"),
         ]
-        for (input, expectedRGB, expectedOklab, expectedLab76, expectedLch, expectedOklch) in cases {
+        for (input, expectedRGB, expectedOklab, expectedLab76, expectedLch2000, expectedOklch2000) in cases {
             let source = try makeCGImage(width: 1, height: 1, pixels: [input])
             func letter(_ metric: ColorMetric) throws -> Character {
                 let output = try ImageProcessor.computeQuantized(
@@ -204,19 +204,46 @@ final class QuantizationAlgorithmTests: XCTestCase {
             XCTAssertEqual(try letter(.rgb), expectedRGB, "rgb 最近色 of \(input)")
             XCTAssertEqual(try letter(.oklab), expectedOklab, "oklab 最近色 of \(input)")
             XCTAssertEqual(try letter(.lab76), expectedLab76, "lab76 最近色 of \(input)")
-            XCTAssertEqual(try letter(.lch), expectedLch, "lch 最近色 of \(input)")
-            XCTAssertEqual(try letter(.oklch), expectedOklch, "oklch 最近色 of \(input)")
+            XCTAssertEqual(try letter(.lch2000), expectedLch2000, "lch2000 最近色 of \(input)")
+            XCTAssertEqual(try letter(.oklch2000), expectedOklch2000, "oklch2000 最近色 of \(input)")
         }
     }
 
-    func testHueAwareNearestColour() throws {
-        // design.md 附录 A.4：深青 (0, 119, 68) 在 LCh 度量下最近色为黑；
-        // 朴素的"原始 H 欧氏距离"会误判为红——锁定色相感知距离的行为。
+    func testCiede2000PaletteDistances() {
+        // design.md 附录 A.5：lch2000 度量下，输入色到六调色板色的 CIEDE2000 距离。
+        // 调色板顺序 B / W / Y / R / U / G。CIEDE2000 只对小色差有效（design 决策 4），
+        // 这里 (0,128,0) 到绿 34.50 最小、中灰判红——锁定为对照实验行为。
+        let expected: [((UInt8, UInt8, UInt8), [Double])] = [
+            ((128, 128, 128), [39.9345, 33.2390, 43.9585, 31.1966, 38.6632, 41.6890]),
+            ((64, 64, 64), [17.5620, 61.1141, 67.1537, 38.7882, 33.6026, 64.1611]),
+            ((200, 200, 200), [71.1987, 12.1161, 32.2197, 38.1556, 55.8163, 32.7615]),
+            ((128, 64, 32), [32.3525, 56.7209, 62.5984, 24.1486, 46.5325, 71.8141]),
+            ((224, 172, 105), [66.0123, 27.8085, 27.6815, 32.6146, 70.4412, 41.5108]),
+            ((40, 40, 160), [32.4523, 69.3386, 99.4965, 52.1292, 11.1497, 85.0425]),
+            ((0, 128, 0), [43.0494, 48.6718, 43.8637, 72.1823, 62.6561, 34.5046]),
+            ((0, 119, 68), [39.2432, 49.0868, 49.4922, 67.7606, 52.3632, 40.0747]),
+        ]
+        let palettePoints = palette.map {
+            ColorMath.metricPoint(r: Double($0.0), g: Double($0.1), b: Double($0.2), metric: .lch2000)
+        }
+        for (input, distances) in expected {
+            let point = ColorMath.metricPoint(
+                r: Double(input.0), g: Double(input.1), b: Double(input.2), metric: .lch2000)
+            for (i, d) in distances.enumerated() {
+                XCTAssertEqual(
+                    ColorMath.ciede2000(point, palettePoints[i]), d, accuracy: 1e-4,
+                    "lch2000 距离 of \(input) to palette[\(i)]")
+            }
+        }
+    }
+
+    func testCiede2000HueWrapDiscriminant() throws {
+        // design.md 附录 A.6：深青 (0, 119, 68) 在 lch2000 度量下最近色为黑（ΔE00 黑 39.24 最小）。
+        // CIEDE2000 的色相回绕项与 R_T 旋转项主导结果，锁定其行为。
         let source = try makeCGImage(width: 1, height: 1, pixels: [(0, 119, 68)])
         let output = try ImageProcessor.computeQuantized(
-            source, algorithm: .none, options: QuantizationOptions(metric: .lch)
-        )
-        XCTAssertEqual(Array(try letters(output)[0])[0], "B", "LCh 色相感知距离应把深青判为黑")
+            source, algorithm: .none, options: QuantizationOptions(metric: .lch2000))
+        XCTAssertEqual(Array(try letters(output)[0])[0], "B", "CIEDE2000 应把深青判为黑")
     }
 
     func testMetricChangesErrorDiffusionOutput() throws {
@@ -352,23 +379,20 @@ final class QuantizationAlgorithmTests: XCTestCase {
     }
 
     func testColorMathVectors() throws {
-        // design.md 附录 A.2 / A.1 验证值表：CIELAB、Oklab、LCh、Oklch，容差 1e-4。
-        // LCh/Oklch 的 H 对中性色（C≈0）数值不定，只在 hasHue 行断言。
+        // design.md 附录 A.2 验证值表：CIELAB、Oklab，容差 1e-4。
         let vectors: [(
             rgb: (r: UInt8, g: UInt8, b: UInt8),
-            lab: (Double, Double, Double), oklab: (Double, Double, Double),
-            lch: (Double, Double, Double), oklch: (Double, Double, Double),
-            hasHue: Bool
+            lab: (Double, Double, Double), oklab: (Double, Double, Double)
         )] = [
-            ((255, 255, 255), (100, 0, 0), (1, 0, 0), (100, 0, 0), (1, 0, 0), false),
-            ((0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), false),
-            ((255, 0, 0), (53.2408, 80.0925, 67.2032), (0.627955, 0.224863, 0.125846), (53.2408, 104.5518, 0.6981), (0.627955, 0.257683, 0.510228), true),
-            ((0, 255, 0), (87.7347, -86.1827, 83.1793), (0.866440, -0.233888, 0.179498), (87.7347, 119.7759, 2.3739), (0.866440, 0.294827, 2.487013), true),
-            ((0, 0, 255), (32.2970, 79.1875, -107.8602), (0.452014, -0.032457, -0.311528), (32.2970, 133.8076, -0.9375), (0.452014, 0.313214, -1.674608), true),
-            ((255, 255, 0), (97.1393, -21.5537, 94.4780), (0.967983, -0.071369, 0.198570), (97.1393, 96.9054, 1.7951), (0.967983, 0.211006, 1.915835), true),
-            ((128, 128, 128), (53.5850, 0, 0), (0.599871, 0, 0), (53.5850, 0, 0), (0.599871, 0, 0), false),
+            ((255, 255, 255), (100, 0, 0), (1, 0, 0)),
+            ((0, 0, 0), (0, 0, 0), (0, 0, 0)),
+            ((255, 0, 0), (53.2408, 80.0925, 67.2032), (0.627955, 0.224863, 0.125846)),
+            ((0, 255, 0), (87.7347, -86.1827, 83.1793), (0.866440, -0.233888, 0.179498)),
+            ((0, 0, 255), (32.2970, 79.1875, -107.8602), (0.452014, -0.032457, -0.311528)),
+            ((255, 255, 0), (97.1393, -21.5537, 94.4780), (0.967983, -0.071369, 0.198570)),
+            ((128, 128, 128), (53.5850, 0, 0), (0.599871, 0, 0)),
         ]
-        for (input, expectedLab, expectedOklab, expectedLch, expectedOklch, hasHue) in vectors {
+        for (input, expectedLab, expectedOklab) in vectors {
             let xyz = ColorMath.linearSRGBToXYZ(
                 r: ColorMath.linearize(Double(input.r) / 255),
                 g: ColorMath.linearize(Double(input.g) / 255),
@@ -387,20 +411,52 @@ final class QuantizationAlgorithmTests: XCTestCase {
             XCTAssertEqual(oklab.l, expectedOklab.0, accuracy: 1e-4, "Oklab L of \(input)")
             XCTAssertEqual(oklab.a, expectedOklab.1, accuracy: 1e-4, "Oklab a of \(input)")
             XCTAssertEqual(oklab.b, expectedOklab.2, accuracy: 1e-4, "Oklab b of \(input)")
+        }
+    }
 
-            let lch = ColorMath.metricPoint(r: Double(input.r), g: Double(input.g), b: Double(input.b), metric: .lch)
-            XCTAssertEqual(lch.0, expectedLch.0, accuracy: 1e-4, "LCh L of \(input)")
-            XCTAssertEqual(lch.1, expectedLch.1, accuracy: 1e-4, "LCh C of \(input)")
-            if hasHue {
-                XCTAssertEqual(lch.2, expectedLch.2, accuracy: 1e-4, "LCh H of \(input)")
-            }
-
-            let oklch = ColorMath.metricPoint(r: Double(input.r), g: Double(input.g), b: Double(input.b), metric: .oklch)
-            XCTAssertEqual(oklch.0, expectedOklch.0, accuracy: 1e-4, "Oklch L of \(input)")
-            XCTAssertEqual(oklch.1, expectedOklch.1, accuracy: 1e-4, "Oklch C of \(input)")
-            if hasHue {
-                XCTAssertEqual(oklch.2, expectedOklch.2, accuracy: 1e-4, "Oklch H of \(input)")
-            }
+    func testCiede2000AgainstOfficialTestData() {
+        // Sharma/Wu/Dalal 2005 官方 34 对测试数据（design 附录 A.1）。
+        // 每行：L1 a1 b1 | L2 a2 b2 | ΔE00。这是锁定 ciede2000 公式正确性的关键回归——
+        // 公式被"顺手简化"（色相归一、h̄′ 分支、25⁷ 等）时会失败。
+        let official: [(Double, Double, Double, Double, Double, Double, Double)] = [
+            (50.0000, 2.6772, -79.7751, 50.0000, 0.0000, -82.7485, 2.0425),
+            (50.0000, 3.1571, -77.2803, 50.0000, 0.0000, -82.7485, 2.8615),
+            (50.0000, 2.8361, -74.0200, 50.0000, 0.0000, -82.7485, 3.4412),
+            (50.0000, -1.3802, -84.2814, 50.0000, 0.0000, -82.7485, 1.0000),
+            (50.0000, -1.1848, -84.8006, 50.0000, 0.0000, -82.7485, 1.0000),
+            (50.0000, -0.9009, -85.5211, 50.0000, 0.0000, -82.7485, 1.0000),
+            (50.0000, 0.0000, 0.0000, 50.0000, -1.0000, 2.0000, 2.3669),
+            (50.0000, -1.0000, 2.0000, 50.0000, 0.0000, 0.0000, 2.3669),
+            (50.0000, 2.4900, -0.0010, 50.0000, -2.4900, 0.0009, 7.1792),
+            (50.0000, 2.4900, -0.0010, 50.0000, -2.4900, 0.0010, 7.1792),
+            (50.0000, 2.4900, -0.0010, 50.0000, -2.4900, 0.0011, 7.2195),
+            (50.0000, 2.4900, -0.0010, 50.0000, -2.4900, 0.0012, 7.2195),
+            (50.0000, -0.0010, 2.4900, 50.0000, 0.0009, -2.4900, 4.8045),
+            (50.0000, -0.0010, 2.4900, 50.0000, 0.0010, -2.4900, 4.8045),
+            (50.0000, -0.0010, 2.4900, 50.0000, 0.0011, -2.4900, 4.7461),
+            (50.0000, 2.5000, 0.0000, 50.0000, 0.0000, -2.5000, 4.3065),
+            (50.0000, 2.5000, 0.0000, 73.0000, 25.0000, -18.0000, 27.1492),
+            (50.0000, 2.5000, 0.0000, 61.0000, -5.0000, 29.0000, 22.8977),
+            (50.0000, 2.5000, 0.0000, 56.0000, -27.0000, -3.0000, 31.9030),
+            (50.0000, 2.5000, 0.0000, 58.0000, 24.0000, 15.0000, 19.4535),
+            (50.0000, 2.5000, 0.0000, 50.0000, 3.1736, 0.5854, 1.0000),
+            (50.0000, 2.5000, 0.0000, 50.0000, 3.2972, 0.0000, 1.0000),
+            (50.0000, 2.5000, 0.0000, 50.0000, 1.8634, 0.5757, 1.0000),
+            (50.0000, 2.5000, 0.0000, 50.0000, 3.2592, 0.3350, 1.0000),
+            (60.2574, -34.0099, 36.2677, 60.4626, -34.1751, 39.4387, 1.2644),
+            (63.0109, -31.0961, -5.8663, 62.8187, -29.7946, -4.0864, 1.2630),
+            (61.2901, 3.7196, -5.3901, 61.4292, 2.2480, -4.9620, 1.8731),
+            (35.0831, -44.1164, 3.7933, 35.0232, -40.0716, 1.5901, 1.8645),
+            (22.7233, 20.0904, -46.6940, 23.0331, 14.9730, -42.5619, 2.0373),
+            (36.4612, 47.8580, 18.3852, 36.2715, 50.5065, 21.2231, 1.4146),
+            (90.8027, -2.0831, 1.4410, 91.1528, -1.6435, 0.0447, 1.4441),
+            (90.9257, -0.5406, -0.9208, 88.6381, -0.8985, -0.7239, 1.5381),
+            (6.7747, -0.2908, -2.4247, 5.8714, -0.0985, -2.2286, 0.6377),
+            (2.0776, 0.0795, -1.1350, 0.9033, -0.0636, -0.5514, 0.9082),
+        ]
+        for (i, row) in official.enumerated() {
+            let got = ColorMath.ciede2000((row.0, row.1, row.2), (row.3, row.4, row.5))
+            XCTAssertEqual(got, row.6, accuracy: 1e-4, "official pair \(i + 1)")
         }
     }
 

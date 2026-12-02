@@ -69,10 +69,10 @@ enum ColorMetric: String, CaseIterable, Hashable, Sendable {
     case oklab
     /// CIELAB（D65）里的欧氏距离，即 ΔE76。
     case lab76
-    /// CIELCh（D65）亮度/彩度/色相距离。
-    case lch
-    /// Oklch 亮度/彩度/色相距离。
-    case oklch
+    /// CIELAB + CIEDE2000 色差距离。
+    case lch2000
+    /// Oklab + CIEDE2000 色差距离（非标准扩展，仅作对照）。
+    case oklch2000
 }
 
 /// 色调映射前置：对明度施加 S 曲线并放大彩度。
@@ -159,44 +159,101 @@ enum ColorMath {
         switch metric {
         case .rgb:
             return (r, g, b)
-        case .oklab:
+        case .oklab, .oklch2000:
             let lr = linearize(min(max(r, 0), 255) / 255.0)
             let lg = linearize(min(max(g, 0), 255) / 255.0)
             let lb = linearize(min(max(b, 0), 255) / 255.0)
             let o = linearSRGBToOklab(r: lr, g: lg, b: lb)
             return (o.l, o.a, o.b)
-        case .lab76:
+        case .lab76, .lch2000:
             let lr = linearize(min(max(r, 0), 255) / 255.0)
             let lg = linearize(min(max(g, 0), 255) / 255.0)
             let lb = linearize(min(max(b, 0), 255) / 255.0)
             let xyz = linearSRGBToXYZ(r: lr, g: lg, b: lb)
             let lab = xyzToLab(x: xyz.x, y: xyz.y, z: xyz.z)
             return (lab.l, lab.a, lab.b)
-        case .lch:
-            let lr = linearize(min(max(r, 0), 255) / 255.0)
-            let lg = linearize(min(max(g, 0), 255) / 255.0)
-            let lb = linearize(min(max(b, 0), 255) / 255.0)
-            let xyz = linearSRGBToXYZ(r: lr, g: lg, b: lb)
-            let lab = xyzToLab(x: xyz.x, y: xyz.y, z: xyz.z)
-            return (lab.l, (lab.a * lab.a + lab.b * lab.b).squareRoot(), atan2(lab.b, lab.a))
-        case .oklch:
-            let lr = linearize(min(max(r, 0), 255) / 255.0)
-            let lg = linearize(min(max(g, 0), 255) / 255.0)
-            let lb = linearize(min(max(b, 0), 255) / 255.0)
-            let o = linearSRGBToOklab(r: lr, g: lg, b: lb)
-            return (o.l, (o.a * o.a + o.b * o.b).squareRoot(), atan2(o.b, o.a))
         }
     }
 
-    /// 两个度量点之间的距离。lch / oklch 为色相感知距离（色相项按彩度加权并对 ±π 回绕安全），
-    /// 其余度量为普通欧氏距离。
+    /// CIEDE2000 色差（Sharma/Wu/Dalal 2005，k_L = k_C = k_H = 1，D65 参考条件）。
+    /// 输入为两个 (L, a, b) 三元组（CIELAB 或 Oklab 坐标）。仅对小色差（约 < 5 ΔE）有效；
+    /// 本六色调色板相距远超该范围，结果只作在屏对照。
+    static func ciede2000(_ p: (Double, Double, Double), _ q: (Double, Double, Double)) -> Double {
+        let (l1, a1, b1) = p
+        let (l2, a2, b2) = q
+        let c1 = (a1 * a1 + b1 * b1).squareRoot()
+        let c2 = (a2 * a2 + b2 * b2).squareRoot()
+        let cBar = 0.5 * (c1 + c2)
+        let cBar7 = pow(cBar, 7)
+        let g = 0.5 * (1 - (cBar7 / (cBar7 + pow(25, 7))).squareRoot())
+
+        let ap1 = (1 + g) * a1
+        let ap2 = (1 + g) * a2
+        let cp1 = (ap1 * ap1 + b1 * b1).squareRoot()
+        let cp2 = (ap2 * ap2 + b2 * b2).squareRoot()
+
+        func hue(_ a: Double, _ b: Double) -> Double {
+            if a == 0 && b == 0 { return 0 }
+            let h = atan2(b, a) * 180 / .pi
+            return h < 0 ? h + 360 : h
+        }
+        let hp1 = hue(ap1, b1)
+        let hp2 = hue(ap2, b2)
+
+        let dl = l2 - l1
+        let dc = cp2 - cp1
+        let product = cp1 * cp2
+        let dhRaw = hp2 - hp1
+        let dhp: Double
+        if product == 0 {
+            dhp = 0
+        } else if abs(dhRaw) <= 180 {
+            dhp = dhRaw
+        } else if dhRaw > 180 {
+            dhp = dhRaw - 360
+        } else {
+            dhp = dhRaw + 360
+        }
+        let dHue = 2 * (cp1 * cp2).squareRoot() * sin(dhp * .pi / 360)
+
+        let lBar = 0.5 * (l1 + l2)
+        let cpBar = 0.5 * (cp1 + cp2)
+        let sum = hp1 + hp2
+        let hBar: Double
+        if product == 0 {
+            hBar = sum
+        } else if abs(hp1 - hp2) <= 180 {
+            hBar = 0.5 * sum
+        } else if sum < 360 {
+            hBar = 0.5 * (sum + 360)
+        } else {
+            hBar = 0.5 * (sum - 360)
+        }
+        let t = 1 - 0.17 * cos((hBar - 30) * .pi / 180)
+            + 0.24 * cos(2 * hBar * .pi / 180)
+            + 0.32 * cos((3 * hBar + 6) * .pi / 180)
+            - 0.20 * cos((4 * hBar - 63) * .pi / 180)
+        let dTheta = 30 * exp(-pow((hBar - 275) / 25, 2))
+        let cpBar7 = pow(cpBar, 7)
+        let rc = 2 * (cpBar7 / (cpBar7 + pow(25, 7))).squareRoot()
+
+        let lDelta = (lBar - 50) * (lBar - 50)
+        let sl = 1 + 0.015 * lDelta / (20 + lDelta).squareRoot()
+        let sc = 1 + 0.045 * cpBar
+        let sh = 1 + 0.015 * cpBar * t
+        let rt = -sin(2 * dTheta * .pi / 180) * rc
+
+        let tl = dl / sl
+        let tc = dc / sc
+        let th = dHue / sh
+        return (tl * tl + tc * tc + th * th + rt * tc * th).squareRoot()
+    }
+
+    /// 两个度量点之间的距离。lch2000 / oklch2000 为 CIEDE2000 色差，其余度量为普通欧氏距离。
     static func metricDistance(metric: ColorMetric, _ p: (Double, Double, Double), _ q: (Double, Double, Double)) -> Double {
         switch metric {
-        case .lch, .oklch:
-            let dl = p.0 - q.0
-            let dc = p.1 - q.1
-            let hue = 2.0 * (p.1 * q.1).squareRoot() * sin((p.2 - q.2) / 2)
-            return (dl * dl + dc * dc + hue * hue).squareRoot()
+        case .lch2000, .oklch2000:
+            return ciede2000(p, q)
         case .rgb, .oklab, .lab76:
             let dr = p.0 - q.0
             let dg = p.1 - q.1

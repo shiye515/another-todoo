@@ -27,3 +27,4 @@ raw/*.todoocard.bin
 raw/*.todoocard.controller.bin
 raw/*.todoocard.protocol.qlz
 raw/*.todoocard.protocol.legacy.qlz
+outputs

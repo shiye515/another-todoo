@@ -60,27 +60,27 @@ struct QuantizedVariant: Identifiable, Hashable {
             prePass: .identity
         ),
         QuantizedVariant(
-            id: "lch-nearest",
-            name: "LCh 距离量化",
+            id: "lch2000-nearest",
+            name: "CIEDE2000 距离量化",
             subtitle: "实验",
-            summary: "最近色按 CIELCh 亮度/彩度/色相距离选取（无抖动），用于在屏上对照",
+            summary: "最近色按 CIEDE2000 色差选取（无抖动，在屏对照）；CIEDE2000 仅对小色差有效，差色上结果不代表感知",
             isPlanned: false,
-            fileName: "lch-nearest.png",
+            fileName: "lch2000-nearest.png",
             algorithm: .none,
             prePass: .identity,
-            options: QuantizationOptions(metric: .lch),
+            options: QuantizationOptions(metric: .lch2000),
             revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
-            id: "oklch-nearest",
-            name: "Oklch 距离量化",
+            id: "oklch2000-nearest",
+            name: "Oklch + CIEDE2000 距离量化",
             subtitle: "实验",
-            summary: "最近色按 Oklch 亮度/彩度/色相距离选取（无抖动），用于在屏上对照；灰色可能偏红",
+            summary: "在 Oklch 上套用 CIEDE2000（无抖动，非标准扩展，仅在屏对照）；差色上结果不代表感知",
             isPlanned: false,
-            fileName: "oklch-nearest.png",
+            fileName: "oklch2000-nearest.png",
             algorithm: .none,
             prePass: .identity,
-            options: QuantizationOptions(metric: .oklch),
+            options: QuantizationOptions(metric: .oklch2000),
             revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
