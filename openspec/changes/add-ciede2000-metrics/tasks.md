@@ -21,9 +21,9 @@
 
 ## 3. 文档与整体验证
 
-- [ ] 3.1 更新 `README.md`：量化预览清单移除 LCh / Oklch 距离量化、加入 CIEDE2000 两变体，并写明域有效性限制（"CIEDE2000 仅对小色差有效，oklch 版本为非标准扩展，差色上结果不代表感知"）；"运行测试"行的用例数改成实际数量；验证：能搜到 `CIEDE2000`，用例数与测试输出一致
-- [ ] 3.2 更新 `docs/image-page-ui-design.html`：`ALGORITHMS` 数组按决策 6 删除 `lch-nearest` / `oklch-nearest`、在 plain 之后插 `lch2000-nearest`、`oklch2000-nearest`（`id` / `name` / `sub` / `note` 取自附录 B.5 与决策 6）；不改该文件其他内容；验证：浏览器打开该文件，标准量化卡片之后出现 CIEDE2000 与 Oklch+CIEDE2000 卡片，LCh / Oklch 卡片已消失，点击可选中
-- [ ] 3.3 更新 `docs/ai-image-quantization-prompts.md`：第 5 节第 3 步里距离量化说法改为两个 CIEDE2000 变体（含 Lab / Oklab），并标注域有效性限制与非标准扩展；验证：能搜到 `CIEDE2000`
+- [x] 3.1 更新 `README.md`：量化预览清单移除 LCh / Oklch 距离量化、加入 CIEDE2000 两变体，并写明域有效性限制（"CIEDE2000 仅对小色差有效，oklch 版本为非标准扩展，差色上结果不代表感知"）；"运行测试"行的用例数改成实际数量；验证：能搜到 `CIEDE2000`，用例数与测试输出一致
+- [x] 3.2 更新 `docs/image-page-ui-design.html`：`ALGORITHMS` 数组按决策 6 删除 `lch-nearest` / `oklch-nearest`、在 plain 之后插 `lch2000-nearest`、`oklch2000-nearest`（`id` / `name` / `sub` / `note` 取自附录 B.5 与决策 6）；不改该文件其他内容；验证：浏览器打开该文件，标准量化卡片之后出现 CIEDE2000 与 Oklch+CIEDE2000 卡片，LCh / Oklch 卡片已消失，点击可选中
+- [x] 3.3 更新 `docs/ai-image-quantization-prompts.md`：第 5 节第 3 步里距离量化说法改为两个 CIEDE2000 变体（含 Lab / Oklab），并标注域有效性限制与非标准扩展；验证：能搜到 `CIEDE2000`
 - [x] 3.4 macOS 全量测试全绿（57 用例 0 失败）；iOS 目标构建通过：`xcodebuild -project ios/TodooCardIOS.xcodeproj -scheme TodooCardIOS -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build`（注：iOS 构建在删除 lch/oklch 之前完成，3.x 收尾后需重新构建确认）
 
 ## 4. 真机走查（手动）
