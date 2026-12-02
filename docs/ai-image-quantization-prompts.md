@@ -86,12 +86,12 @@ small text, cursive fonts, photo realism, blur, watermark, logo
 2. **导入 App**：拖入「添加图片」（⌘O），裁剪到 528×792 成品。
 3. **对比量化**：详情区 15 个变体卡逐一查看——
    - 图形、文字、Logo → **标准量化**（边缘锐利）
-   - 照片、渐变天空 → **Floyd–Steinberg** 或 **Ostromoukhov**（过渡自然、纹理均匀）
+   - 照片、渐变天空 → **Floyd–Steinberg**（过渡自然）
    - 明暗对比强烈 → **Atkinson**（对比度更高）
-   - 想换抖动纹理 → **Jarvis–Judice–Ninke / Stucki / Burkes / Sierra**（更大邻域的误差扩散核，颗粒感各有差异，适合照片）
+   - 想换抖动纹理 → **Stucki**（12 邻域误差扩散核，颗粒细腻均匀，适合照片）
    - 色块少的海报、插画 → **Yliluoma 有序抖动**（按 Bayer 阈值矩阵混两种调色板色，纹理规则）
    - 偏暗、发灰的照片 → **色调映射 + Floyd–Steinberg**（抖动前用 S 曲线提对比、放大彩度，实验参数）
-   - **Lab / Oklab / 线性光 + Floyd–Steinberg**（实验对照）：在屏上对照色彩度量与扩散空间；Oklab 下灰色可能偏红
+   - **Lab / LCh / Oklab / Oklch 距离量化**（实验，无抖动）：在屏上对照色彩度量（LCh/Oklch 按亮度/彩度/色相距离），Oklab 下灰色可能偏红；**线性光 + Floyd–Steinberg**（实验）：对照扩散空间
    - 照片上压着文字、线条、二维码 → **精确色保护 + Floyd–Steinberg**（纯调色板色像素不参与抖动，边缘干净）
 4. **选中并发送**：点卡片选中 → 「发送到设备」。
 5. 效果不满意 → 用「重新生成 / 重新量化全部」，或回到第 1 步改提示词（通常是去掉细节、放大主体）。

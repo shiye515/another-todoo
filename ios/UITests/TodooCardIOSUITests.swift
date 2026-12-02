@@ -51,12 +51,14 @@ final class TodooCardIOSUITests: XCTestCase {
         // 3. 列表出现条目（量化缩略图 + 名称 + 日期）
         XCTAssertTrue(app.staticTexts["fixture"].waitForExistence(timeout: 30))
 
-        // 4. 进入详情：成品图卡 + 变体卡（首批可见两个）
+        // 4. 进入详情：网格首格为成品图（仅展示不可选中），其后为量化预览图（仅图片）
         app.staticTexts["fixture"].tap()
-        XCTAssertTrue(app.staticTexts["原图（裁剪成品）"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["528×792 · 仅保留裁剪成品"].exists)
-        XCTAssertTrue(app.staticTexts["标准量化"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Floyd–Steinberg"].exists)
+        let originalTile = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == '原图（裁剪成品）'")
+        ).firstMatch
+        XCTAssertTrue(originalTile.waitForExistence(timeout: 10), "缺少成品图图块（网格首格）")
+        XCTAssertTrue(app.buttons["标准量化 无抖动"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Floyd–Steinberg 误差扩散抖动"].exists)
 
         // 5. 未选中：发送按钮禁用 + 提示
         XCTAssertTrue(app.staticTexts.matching(
@@ -66,8 +68,8 @@ final class TodooCardIOSUITests: XCTestCase {
         XCTAssertTrue(sendButton.waitForExistence(timeout: 5))
         XCTAssertFalse(sendButton.isEnabled, "未选中变体时发送按钮应禁用")
 
-        // 6. 点击「标准量化」卡片选中 → 底部显示选中信息，发送按钮可用
-        app.staticTexts["标准量化"].firstMatch.tap()
+        // 6. 点击「标准量化」预览图选中 → 底部显示选中信息（名称与简介），发送按钮可用
+        app.buttons["标准量化 无抖动"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH '当前选择：标准量化'")
         ).firstMatch.waitForExistence(timeout: 5))
@@ -82,12 +84,10 @@ final class TodooCardIOSUITests: XCTestCase {
         // 8. 单变体「重新生成」可用且不崩溃
         app.buttons["重新生成 标准量化"].tap()
 
-        // 9. 横向滚动变体行 → 后续变体卡出现（清单驱动、横向滚动）
-        let variantsRow = app.scrollViews["variantsRow"]
-        XCTAssertTrue(variantsRow.waitForExistence(timeout: 5))
-        variantsRow.swipeLeft()
-        XCTAssertTrue(app.staticTexts["Atkinson"].waitForExistence(timeout: 5), "缺少变体卡 Atkinson")
-        XCTAssertTrue(app.staticTexts["Ostromoukhov"].waitForExistence(timeout: 5), "缺少变体卡 Ostromoukhov")
+        // 9. 垂直滚动预览网格 → 后续预览图出现（清单驱动、垂直滚动）
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Stucki 误差扩散抖动"].waitForExistence(timeout: 5), "缺少预览图 Stucki")
+        XCTAssertTrue(app.buttons["Yliluoma 有序抖动 调色板混色"].waitForExistence(timeout: 5), "缺少预览图 Yliluoma")
 
         // 10. 回列表（显式点返回并等详情页消失），删除条目（滑动删除；不生效则走长按菜单）→ 空态
         let backButton = app.buttons["BackButton"].firstMatch
@@ -95,7 +95,7 @@ final class TodooCardIOSUITests: XCTestCase {
         backButton.tap()
         let detailGone = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
-            object: app.staticTexts["原图（裁剪成品）"].firstMatch
+            object: originalTile
         )
         XCTAssertEqual(XCTWaiter().wait(for: [detailGone], timeout: 10), .completed, "未返回图片列表")
 

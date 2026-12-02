@@ -150,24 +150,27 @@ final class ImageLibraryTests: XCTestCase {
         XCTAssertFalse(reloaded.variantFilesMissing(reloaded.entries[0]))
     }
 
-    func testLegacyEntryHealsLineartVariant() async throws {
+    func testRemovedVariantFilesAreCleanedUp() async throws {
         let library = makeLibrary()
         let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
         await library.generateVariants(for: entry)
         await library.generateVariants(for: entry)
 
-        // 模拟注册表加入 lineart 之前创建的旧条目：该变体文件缺失
-        try FileManager.default.removeItem(at: entryDirectory(entry).appendingPathComponent("lineart.png"))
-        XCTAssertTrue(library.variantFilesMissing(entry))
+        // 模拟历史版本（线稿填充）留下的下线变体残留
+        let orphanURL = entryDirectory(entry).appendingPathComponent("lineart.png")
+        try Data("orphan".utf8).write(to: orphanURL)
 
-        let reloaded = makeLibrary()
-        reloaded.loadFromDisk()
-        await reloaded.regenerateMissingVariantImages()
+        library.removeOrphanVariantImages()
 
-        XCTAssertFalse(reloaded.variantFilesMissing(reloaded.entries[0]))
-        XCTAssertTrue(FileManager.default.fileExists(
-            atPath: entryDirectory(entry).appendingPathComponent("lineart.png").path
-        ), "旧条目应自愈补建 lineart 变体")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphanURL.path), "下线变体的残留文件应被清理")
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent("processed.png").path),
+            "成品图不应被清理"
+        )
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent("quantized.png").path),
+            "在册变体不应被清理"
+        )
     }
 
     func testRequantizeOverwritesPersistedCopies() async throws {

@@ -8,7 +8,7 @@
 | 位置 | 职责 | 新算法相关度 |
 | --- | --- | --- |
 | `macos/Models/QuantizedVariant.swift` | **变体注册表**（id / 名称 / 说明 / 文件名 / 算法映射）——唯一扩展入口 | ★★★ 必改 |
-| `macos/Services/QuantizationAlgorithm.swift` | 抖动算法枚举 + 查表数据（如 Ostromoukhov 系数表） | ★★★ 必改 |
+| `macos/Services/QuantizationAlgorithm.swift` | 抖动算法枚举 + 查表数据（误差扩散核表） | ★★★ 必改 |
 | `macos/Services/ImageProcessor.swift` | `computeQuantized(_:algorithm:prePass:options:)` 量化主循环（统一的误差扩散扫描） | ★★★ 必改 |
 | `macos/Services/ImageLibrary.swift` | 持久化/缓存/按变体重算/缺失自动补建（文件名约定 `<id>.png`，旧两个沿用 `quantized.png`/`dithered.png`） | ★ 通常不动 |
 | `macos/Views/ImageDetailView.swift` | 变体卡片（注册表数据驱动，自动出新卡） | ★ 通常不动 |

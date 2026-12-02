@@ -9,15 +9,14 @@ TodooCard（T3 528×792 六色电子墨水屏蓝牙卡片）的 macOS 客户端�
 - **图片库**：多图添加、裁剪入库（仅保留 528×792 裁剪成品）、持久化存储，重启不丢失
 - **量化预览**：同一成品图生成多个量化变体，卡片式对比——
   - 标准量化（无抖动）：色块干净、边缘锐利
+  - Lab / LCh / Oklab / Oklch 距离量化（实验，无抖动）：最近色按感知距离（LCh/Oklch 含色相）选取，在屏对照色彩度量；Oklab 灰色可能偏红
   - Floyd–Steinberg：误差扩散抖动，渐变自然
   - Atkinson：误差扩散抖动，对比度更高
-  - Ostromoukhov：可变系数误差扩散（蓝噪声频谱），纹理均匀
-  - Jarvis–Judice–Ninke / Stucki / Burkes / Sierra：更大邻域的误差扩散核，纹理各有差异
+  - Stucki：12 邻域误差扩散核（大邻域核中效果最好），适合照片
   - Yliluoma 有序抖动：按 Bayer 阈值矩阵混合两种调色板色，纹理规则
   - 色调映射 + Floyd–Steinberg（实验）：抖动前用 S 曲线提升对比并放大彩度
-  - Lab / Oklab / 线性光 + Floyd–Steinberg（实验）：色彩度量与扩散空间的在屏对照项
+  - 线性光 + Floyd–Steinberg（实验）：在线性光空间扩散误差，保持平均亮度
   - 精确色保护 + Floyd–Steinberg：纯调色板色像素不参与抖动，文字与线条边缘干净
-  - 线稿填充：线稿 + 纯色填充（卡通化），适合图形、海报与 Logo
 - **选中发送**：点击变体卡选中要发送的版本（随条目记忆），底部一键发送到设备，全程进度弹窗
 - **重新量化**：单变体「重新生成」或「重新量化全部」；缺失的量化图启动时自动补建
 - **设备管理**：扫描/配对附近的 TodooCard，设置默认发送设备
@@ -40,7 +39,7 @@ cd macos && xcodegen generate && cd ..
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' build
 
-# 3. 运行测试（62 个用例）
+# 3. 运行测试（55 个用例）
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' test
 
@@ -105,7 +104,7 @@ ios/
 
 ## 如何新增量化算法
 
-量化管线是**注册表数据驱动**的：新增算法 = 注册表追加一项 + 实现量化路径（误差扩散核现在是数据表（`ErrorDiffusionKernel`），新增核 = 加一个枚举 case 并给出核表；风格化前置类算法实现 `QuantizationPrePass` 前置，如 `LineArtQuantizer`），UI 卡片、持久化、选中/发送、缺失自动补建全部自动生效。
+量化管线是**注册表数据驱动**的：新增算法 = 注册表追加一项 + 实现量化路径（误差扩散核现在是数据表（`ErrorDiffusionKernel`），新增核 = 加一个枚举 case 并给出核表；非核类算法在主循环加分支），UI 卡片、持久化、选中/发送、缺失自动补建全部自动生效。
 
 完整步骤、代码骨架、输出约束（六色调色板 / 528×792 / 确定性）与验收清单见 **`docs/ai-coding-prompts.md`**（含「新增误差扩散抖动算法」与「接入 AI 处理方式」两套模板）。规模较大的改动请先走下方 OpenSpec 提案流程。
 

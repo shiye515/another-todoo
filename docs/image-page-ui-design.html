@@ -283,18 +283,15 @@ const PALETTE = [
 // 量化算法清单（数据驱动：新增算法在此追加即可）
 const ALGORITHMS = [
   { id: 'plain',   name: '标准量化',        sub: '无抖动',       note: '色块干净、边缘锐利，适合几何图形与文字' },
+  { id: 'lch-nearest', name: 'LCh 距离量化', sub: '实验', note: '最近色按 CIELCh 亮度/彩度/色相距离选取（无抖动），用于在屏上对照' },
+  { id: 'oklch-nearest', name: 'Oklch 距离量化', sub: '实验', note: '最近色按 Oklch 亮度/彩度/色相距离选取（无抖动），用于在屏上对照；灰色可能偏红' },
+  { id: 'lab-nearest', name: 'Lab 距离量化', sub: '实验', note: '最近色按 CIELAB 距离选取（无抖动），用于在屏上对照不同色彩度量' },
+  { id: 'oklab-nearest', name: 'Oklab 距离量化', sub: '实验', note: '最近色按 Oklab 距离选取（无抖动），用于在屏上对照；灰色可能偏红' },
   { id: 'floyd',   name: 'Floyd–Steinberg', sub: '误差扩散抖动', note: '渐变过渡自然，适合照片类图像' },
   { id: 'atkinson',name: 'Atkinson',        sub: '误差扩散抖动', note: '对比度略高、细节保留更好' },
-  { id: 'ostromoukhov', name: 'Ostromoukhov', sub: '可变系数误差扩散', note: '蓝噪声频谱、纹理均匀，适合大面积渐变' },
-  { id: 'lineart', name: '线稿填充',        sub: '线稿 + 纯色填充', note: '卡通化：线稿保结构、色块平涂，适合图形、海报与 Logo' },
-  { id: 'jjn',     name: 'Jarvis–Judice–Ninke', sub: '误差扩散抖动', note: '12 邻域误差扩散核，适合照片类图像' },
   { id: 'stucki',  name: 'Stucki',         sub: '误差扩散抖动', note: '12 邻域误差扩散核，适合照片类图像' },
-  { id: 'burkes',  name: 'Burkes',         sub: '误差扩散抖动', note: '7 邻域误差扩散核，适合照片类图像' },
-  { id: 'sierra',  name: 'Sierra',         sub: '误差扩散抖动', note: '10 邻域误差扩散核，适合照片类图像' },
   { id: 'yliluoma', name: 'Yliluoma 有序抖动', sub: '调色板混色', note: '按 Bayer 阈值矩阵混合两种调色板色；每个像素只取决于自身颜色与位置' },
   { id: 'tonemap-floyd', name: '色调映射 + Floyd–Steinberg', sub: '实验', note: '抖动前用 S 曲线（g=1.25）提升对比并放大彩度（×1.30），适合照片；参数来自其他面板的实测' },
-  { id: 'lab-floyd', name: 'Lab 距离 + Floyd–Steinberg', sub: '实验', note: '最近色按 CIELAB 距离选取，用于在屏上对照不同色彩度量' },
-  { id: 'oklab-floyd', name: 'Oklab 距离 + Floyd–Steinberg', sub: '实验', note: '最近色按 Oklab 距离选取，用于在屏上对照；灰色可能偏红' },
   { id: 'linear-floyd', name: '线性光 + Floyd–Steinberg', sub: '实验', note: '在线性光空间扩散误差，保持平均亮度；用于在屏上对照' },
   { id: 'preserve-floyd', name: '精确色保护 + Floyd–Steinberg', sub: '文字与线条', note: '与调色板色完全相同的像素不参与抖动，保持文字、线条与二维码边缘干净' },
 ];
@@ -502,7 +499,7 @@ function renderDetail() {
     variants.appendChild(card);
     const cv = card.querySelector('canvas');
     cv.width = 180 * 2; cv.height = 270 * 2;
-    // 演示预览：floyd 用抖动路径，其余算法（含线稿填充）以无抖动量化示意
+    // 演示预览：floyd 用抖动路径，其余算法以无抖动量化示意
     paintPixelated(cv, quantizeImageData(photoImageData(66, 99, entry.seed), 66, 99, algo.id === 'floyd'));
   }
 }

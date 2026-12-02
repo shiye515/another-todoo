@@ -117,8 +117,8 @@ final class QuantizationAlgorithmTests: XCTestCase {
     func testMidGrayDithersToBlackAndWhiteMix() throws {
         let source = try makeCGImage(fill: (0.5, 0.5, 0.5))
         for algorithm: QuantizationAlgorithm in [
-            .floydSteinberg, .atkinson, .ostromoukhov,
-            .jarvisJudiceNinke, .stucki, .burkes, .sierra, .sierraTwoRow, .sierraLite, .yliluoma,
+            .floydSteinberg, .atkinson,
+            .stucki, .sierraTwoRow, .sierraLite, .yliluoma,
         ] {
             let bytes = try pixelBytes(try ImageProcessor.computeQuantized(source, algorithm: algorithm))
             var hasBlack = false
@@ -148,25 +148,7 @@ final class QuantizationAlgorithmTests: XCTestCase {
                 "WWBBWWBB",
                 "WBBWWBBW",
             ],
-            .jarvisJudiceNinke: [
-                "WBWBWBWB",
-                "BWBWBWBW",
-                "WBWBWBWB",
-                "WBBWBWBW",
-            ],
-            .sierra: [
-                "WBWBWBWB",
-                "BWBWBWBW",
-                "WBWBWBWB",
-                "BWBWBWBW",
-            ],
             .stucki: [
-                "WBWBWBWB",
-                "BWBWBWBW",
-                "WBWBWBWB",
-                "BWBWBWBW",
-            ],
-            .burkes: [
                 "WBWBWBWB",
                 "BWBWBWBW",
                 "WBWBWBWB",
@@ -198,43 +180,20 @@ final class QuantizationAlgorithmTests: XCTestCase {
         XCTAssertEqual(try letters(raster)[2], "WBWWBBWB", "关闭蛇形扫描后第 2 行应回到逐行结果")
     }
 
-    func testOstromoukhovFixedOutputOnDarkGray() throws {
-        // design.md 附录 A.4：8×4 纯灰 (64,64,64)，修正后按当前像素亮度取索引的确定输出；
-        // 必须与「按误差亮度索引」的旧行为网格不同。
-        let gray = [(UInt8, UInt8, UInt8)](repeating: (64, 64, 64), count: 8 * 4)
-        let source = try makeCGImage(width: 8, height: 4, pixels: gray)
-        let output = try ImageProcessor.computeQuantized(source, algorithm: .ostromoukhov)
-        let rows = try letters(output)
-        let fixed = [
-            "BBBBWBBB",
-            "BBWBBBWB",
-            "BWBBBWBB",
-            "BBBBWBBB",
-        ]
-        let legacy = [
-            "BBBBWBBB",
-            "BBWBBBWB",
-            "BWBBWBBB",
-            "BBWBBBWB",
-        ]
-        XCTAssertEqual(rows, fixed, "修正后网格应与附录 A.4「修正后」一致")
-        XCTAssertNotEqual(rows, legacy, "修正后网格不应与「修正前」相同")
-    }
-
     // MARK: - 量化选项
 
     func testNearestColourPerMetric() throws {
-        // design.md 附录 A.7：三种度量下的纯最近邻（.none 算法，1×1 图）。
-        let cases: [(input: (UInt8, UInt8, UInt8), rgb: Character, oklab: Character, lab76: Character)] = [
-            ((128, 128, 128), "W", "R", "W"),
-            ((64, 64, 64), "B", "U", "B"),
-            ((200, 200, 200), "W", "W", "W"),
-            ((128, 64, 32), "R", "R", "B"),
-            ((224, 172, 105), "Y", "Y", "W"),
-            ((40, 40, 160), "U", "U", "U"),
-            ((0, 128, 0), "G", "G", "G"),
+        // design.md 附录 A.3：五种度量下的纯最近邻（.none 算法，1×1 图）。
+        let cases: [(input: (UInt8, UInt8, UInt8), rgb: Character, oklab: Character, lab76: Character, lch: Character, oklch: Character)] = [
+            ((128, 128, 128), "W", "R", "W", "W", "R"),
+            ((64, 64, 64), "B", "U", "B", "B", "U"),
+            ((200, 200, 200), "W", "W", "W", "W", "W"),
+            ((128, 64, 32), "R", "R", "B", "B", "R"),
+            ((224, 172, 105), "Y", "Y", "W", "W", "Y"),
+            ((40, 40, 160), "U", "U", "U", "U", "U"),
+            ((0, 128, 0), "G", "G", "G", "G", "G"),
         ]
-        for (input, expectedRGB, expectedOklab, expectedLab76) in cases {
+        for (input, expectedRGB, expectedOklab, expectedLab76, expectedLch, expectedOklch) in cases {
             let source = try makeCGImage(width: 1, height: 1, pixels: [input])
             func letter(_ metric: ColorMetric) throws -> Character {
                 let output = try ImageProcessor.computeQuantized(
@@ -245,7 +204,19 @@ final class QuantizationAlgorithmTests: XCTestCase {
             XCTAssertEqual(try letter(.rgb), expectedRGB, "rgb 最近色 of \(input)")
             XCTAssertEqual(try letter(.oklab), expectedOklab, "oklab 最近色 of \(input)")
             XCTAssertEqual(try letter(.lab76), expectedLab76, "lab76 最近色 of \(input)")
+            XCTAssertEqual(try letter(.lch), expectedLch, "lch 最近色 of \(input)")
+            XCTAssertEqual(try letter(.oklch), expectedOklch, "oklch 最近色 of \(input)")
         }
+    }
+
+    func testHueAwareNearestColour() throws {
+        // design.md 附录 A.4：深青 (0, 119, 68) 在 LCh 度量下最近色为黑；
+        // 朴素的"原始 H 欧氏距离"会误判为红——锁定色相感知距离的行为。
+        let source = try makeCGImage(width: 1, height: 1, pixels: [(0, 119, 68)])
+        let output = try ImageProcessor.computeQuantized(
+            source, algorithm: .none, options: QuantizationOptions(metric: .lch)
+        )
+        XCTAssertEqual(Array(try letters(output)[0])[0], "B", "LCh 色相感知距离应把深青判为黑")
     }
 
     func testMetricChangesErrorDiffusionOutput() throws {
@@ -365,22 +336,6 @@ final class QuantizationAlgorithmTests: XCTestCase {
         }
     }
 
-    func testOstromoukhovCoefficientTableInvariants() throws {
-        let table = QuantizationAlgorithm.ostromoukhovCoefficients
-        XCTAssertEqual(table.count, 256, "亮度 0...255 全覆盖")
-        for (index, coeff) in table.enumerated() {
-            XCTAssertGreaterThanOrEqual(coeff.d1, 0, "index \(index)")
-            XCTAssertGreaterThanOrEqual(coeff.d2, 0, "index \(index)")
-            XCTAssertGreaterThanOrEqual(coeff.d3, 0, "index \(index)")
-            XCTAssertEqual(coeff.sum, coeff.d1 + coeff.d2 + coeff.d3, "index \(index) 归一化和应等于三系数之和")
-            XCTAssertGreaterThan(coeff.sum, 0, "index \(index)")
-        }
-        // 黑白对称：亮度 0 与 255 的系数一致
-        let first = try XCTUnwrap(table.first)
-        let last = try XCTUnwrap(table.last)
-        XCTAssertEqual([first.d1, first.d2, first.d3, first.sum], [last.d1, last.d2, last.d3, last.sum])
-    }
-
     func testAtkinsonDiscardsQuarterOfError() {
         // Atkinson 六个邻居各 1/8，总计只传播 6/8 = 3/4 误差（区别于 Floyd–Steinberg 全额传播）。
         let weight: Float = 1.0 / 8.0
@@ -397,17 +352,23 @@ final class QuantizationAlgorithmTests: XCTestCase {
     }
 
     func testColorMathVectors() throws {
-        // design.md 附录 A.2 验证值表：sRGB → CIELAB（D65）与 sRGB → Oklab，容差 1e-4。
-        let vectors: [((r: UInt8, g: UInt8, b: UInt8), lab: (Double, Double, Double), oklab: (Double, Double, Double))] = [
-            ((255, 255, 255), (100, 0, 0), (1, 0, 0)),
-            ((0, 0, 0), (0, 0, 0), (0, 0, 0)),
-            ((255, 0, 0), (53.2408, 80.0925, 67.2032), (0.627955, 0.224863, 0.125846)),
-            ((0, 255, 0), (87.7347, -86.1827, 83.1793), (0.866440, -0.233888, 0.179498)),
-            ((0, 0, 255), (32.2970, 79.1875, -107.8602), (0.452014, -0.032457, -0.311528)),
-            ((255, 255, 0), (97.1393, -21.5537, 94.4780), (0.967983, -0.071369, 0.198570)),
-            ((128, 128, 128), (53.5850, 0, 0), (0.599871, 0, 0)),
+        // design.md 附录 A.2 / A.1 验证值表：CIELAB、Oklab、LCh、Oklch，容差 1e-4。
+        // LCh/Oklch 的 H 对中性色（C≈0）数值不定，只在 hasHue 行断言。
+        let vectors: [(
+            rgb: (r: UInt8, g: UInt8, b: UInt8),
+            lab: (Double, Double, Double), oklab: (Double, Double, Double),
+            lch: (Double, Double, Double), oklch: (Double, Double, Double),
+            hasHue: Bool
+        )] = [
+            ((255, 255, 255), (100, 0, 0), (1, 0, 0), (100, 0, 0), (1, 0, 0), false),
+            ((0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), false),
+            ((255, 0, 0), (53.2408, 80.0925, 67.2032), (0.627955, 0.224863, 0.125846), (53.2408, 104.5518, 0.6981), (0.627955, 0.257683, 0.510228), true),
+            ((0, 255, 0), (87.7347, -86.1827, 83.1793), (0.866440, -0.233888, 0.179498), (87.7347, 119.7759, 2.3739), (0.866440, 0.294827, 2.487013), true),
+            ((0, 0, 255), (32.2970, 79.1875, -107.8602), (0.452014, -0.032457, -0.311528), (32.2970, 133.8076, -0.9375), (0.452014, 0.313214, -1.674608), true),
+            ((255, 255, 0), (97.1393, -21.5537, 94.4780), (0.967983, -0.071369, 0.198570), (97.1393, 96.9054, 1.7951), (0.967983, 0.211006, 1.915835), true),
+            ((128, 128, 128), (53.5850, 0, 0), (0.599871, 0, 0), (53.5850, 0, 0), (0.599871, 0, 0), false),
         ]
-        for (input, expectedLab, expectedOklab) in vectors {
+        for (input, expectedLab, expectedOklab, expectedLch, expectedOklch, hasHue) in vectors {
             let xyz = ColorMath.linearSRGBToXYZ(
                 r: ColorMath.linearize(Double(input.r) / 255),
                 g: ColorMath.linearize(Double(input.g) / 255),
@@ -426,6 +387,20 @@ final class QuantizationAlgorithmTests: XCTestCase {
             XCTAssertEqual(oklab.l, expectedOklab.0, accuracy: 1e-4, "Oklab L of \(input)")
             XCTAssertEqual(oklab.a, expectedOklab.1, accuracy: 1e-4, "Oklab a of \(input)")
             XCTAssertEqual(oklab.b, expectedOklab.2, accuracy: 1e-4, "Oklab b of \(input)")
+
+            let lch = ColorMath.metricPoint(r: Double(input.r), g: Double(input.g), b: Double(input.b), metric: .lch)
+            XCTAssertEqual(lch.0, expectedLch.0, accuracy: 1e-4, "LCh L of \(input)")
+            XCTAssertEqual(lch.1, expectedLch.1, accuracy: 1e-4, "LCh C of \(input)")
+            if hasHue {
+                XCTAssertEqual(lch.2, expectedLch.2, accuracy: 1e-4, "LCh H of \(input)")
+            }
+
+            let oklch = ColorMath.metricPoint(r: Double(input.r), g: Double(input.g), b: Double(input.b), metric: .oklch)
+            XCTAssertEqual(oklch.0, expectedOklch.0, accuracy: 1e-4, "Oklch L of \(input)")
+            XCTAssertEqual(oklch.1, expectedOklch.1, accuracy: 1e-4, "Oklch C of \(input)")
+            if hasHue {
+                XCTAssertEqual(oklch.2, expectedOklch.2, accuracy: 1e-4, "Oklch H of \(input)")
+            }
         }
     }
 
@@ -479,14 +454,11 @@ final class QuantizationAlgorithmTests: XCTestCase {
     // MARK: - 误差扩散核
 
     func testErrorDiffusionKernelWeights() {
-        // design.md 附录 A.1：8 张核的权重之和与分母（Atkinson 有意丢弃 1/4 误差，其余守恒）。
+        // design.md 附录 A.1：各核的权重之和与分母（Atkinson 有意丢弃 1/4 误差，其余守恒）。
         let expected: [(algorithm: QuantizationAlgorithm, sum: Int, divisor: Int)] = [
             (.floydSteinberg, 16, 16),
             (.atkinson, 6, 8),
-            (.jarvisJudiceNinke, 48, 48),
             (.stucki, 42, 42),
-            (.burkes, 32, 32),
-            (.sierra, 32, 32),
             (.sierraTwoRow, 16, 16),
             (.sierraLite, 4, 4),
         ]
@@ -497,28 +469,7 @@ final class QuantizationAlgorithmTests: XCTestCase {
             XCTAssertEqual(kernel.divisor, expectedDivisor, "\(algorithm) 分母")
         }
         XCTAssertNil(QuantizationAlgorithm.none.fixedKernel)
-        XCTAssertNil(QuantizationAlgorithm.ostromoukhov.fixedKernel)
         XCTAssertNil(QuantizationAlgorithm.yliluoma.fixedKernel)
-    }
-
-    func testOstromoukhovCoefficientIndex() {
-        // design.md 附录 A.4：索引 = 当前像素亮度钳位 0...255 后四舍五入（不再用量化误差）。
-        let cases: [(input: (Double, Double, Double), index: Int)] = [
-            ((0, 0, 0), 0),
-            ((128, 128, 128), 128),
-            ((128, 0, 0), 38),
-            ((200, 200, 200), 200),
-            ((255, 255, 255), 255),
-            ((300, 300, 300), 255),
-            ((-10, -10, -10), 0),
-        ]
-        for (input, expected) in cases {
-            XCTAssertEqual(
-                QuantizationAlgorithm.ostromoukhovCoefficientIndex(r: input.0, g: input.1, b: input.2),
-                expected,
-                "索引 of \(input)"
-            )
-        }
     }
 
     // MARK: - Yliluoma 有序抖动

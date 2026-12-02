@@ -65,6 +65,7 @@ final class ImageLibrary: NSObject, ObservableObject {
         guard !loadCompleted else { return }
         loadCompleted = true
         loadFromDisk()
+        removeOrphanVariantImages()
         invalidateOutdatedVariantImages()
         Task { await regenerateMissingVariantImages() }
     }
@@ -127,6 +128,22 @@ final class ImageLibrary: NSObject, ObservableObject {
         }
         try? String(current).write(to: quantizerRevisionURL, atomically: true, encoding: .utf8)
         logger.info("量化器修订号 \(applied, privacy: .public) -> \(current, privacy: .public)：已清除受影响变体的旧量化图")
+    }
+
+    /// 清理已下线变体遗留的量化图（不在注册表中的 PNG，如历史版本的线稿填充）。
+    /// 成品图与在册变体图不动；与修订号无关，每次启动加载后执行。
+    func removeOrphanVariantImages() {
+        let currentFileNames = Set(QuantizedVariant.implemented.map(\.fileName))
+        let processedName = ImageFile.processed.fileName
+        for entry in entries {
+            let dir = entryDirectory(for: entry)
+            let contents = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            for name in contents
+            where name.hasSuffix(".png") && name != processedName && !currentFileNames.contains(name) {
+                try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+                logger.info("清理下线变体残留：\(name, privacy: .public)")
+            }
+        }
     }
 
     /// 补建缺失的变体量化图（启动自愈，后台执行）。

@@ -1,12 +1,10 @@
 import Foundation
 
 /// 风格化前置处理：六色映射前对成品图施加的风格变换。
-/// 既有误差扩散算法使用恒等前置；非抖动类算法（线稿填充）在此扩展。
+/// 既有算法均使用恒等前置；非抖动类算法在此扩展。
 enum QuantizationPrePass: String, Hashable {
     /// 恒等变换：直接使用成品图。
     case identity
-    /// 线稿 + 纯色填充（`LineArtQuantizer`）：卡通化前置。
-    case lineArt
 }
 
 /// 量化变体注册表：详情区变体卡片、持久化文件与量化参数的单一真源。
@@ -62,6 +60,54 @@ struct QuantizedVariant: Identifiable, Hashable {
             prePass: .identity
         ),
         QuantizedVariant(
+            id: "lch-nearest",
+            name: "LCh 距离量化",
+            subtitle: "实验",
+            summary: "最近色按 CIELCh 亮度/彩度/色相距离选取（无抖动），用于在屏上对照",
+            isPlanned: false,
+            fileName: "lch-nearest.png",
+            algorithm: .none,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .lch),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "oklch-nearest",
+            name: "Oklch 距离量化",
+            subtitle: "实验",
+            summary: "最近色按 Oklch 亮度/彩度/色相距离选取（无抖动），用于在屏上对照；灰色可能偏红",
+            isPlanned: false,
+            fileName: "oklch-nearest.png",
+            algorithm: .none,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .oklch),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "lab-nearest",
+            name: "Lab 距离量化",
+            subtitle: "实验",
+            summary: "最近色按 CIELAB 距离选取（无抖动），用于在屏上对照不同色彩度量",
+            isPlanned: false,
+            fileName: "lab-nearest.png",
+            algorithm: .none,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .lab76),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
+            id: "oklab-nearest",
+            name: "Oklab 距离量化",
+            subtitle: "实验",
+            summary: "最近色按 Oklab 距离选取（无抖动），用于在屏上对照；灰色可能偏红",
+            isPlanned: false,
+            fileName: "oklab-nearest.png",
+            algorithm: .none,
+            prePass: .identity,
+            options: QuantizationOptions(metric: .oklab),
+            revision: QuantizedVariant.quantizerRevision
+        ),
+        QuantizedVariant(
             id: "floyd",
             name: "Floyd–Steinberg",
             subtitle: "误差扩散抖动",
@@ -84,38 +130,6 @@ struct QuantizedVariant: Identifiable, Hashable {
             revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(
-            id: "ostromoukhov",
-            name: "Ostromoukhov",
-            subtitle: "误差扩散抖动",
-            summary: "蓝噪声频谱、纹理更均匀，适合大面积渐变与照片",
-            isPlanned: false,
-            fileName: "ostromoukhov.png",
-            algorithm: .ostromoukhov,
-            prePass: .identity,
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
-            id: "lineart",
-            name: "线稿填充",
-            subtitle: "线稿 + 纯色填充",
-            summary: "卡通化：线稿保结构、色块平涂，适合图形、海报与 Logo",
-            isPlanned: false,
-            fileName: "lineart.png",
-            algorithm: .none,
-            prePass: .lineArt
-        ),
-        QuantizedVariant(
-            id: "jjn",
-            name: "Jarvis–Judice–Ninke",
-            subtitle: "误差扩散抖动",
-            summary: "12 邻域误差扩散核，适合照片类图像",
-            isPlanned: false,
-            fileName: "jjn.png",
-            algorithm: .jarvisJudiceNinke,
-            prePass: .identity,
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
             id: "stucki",
             name: "Stucki",
             subtitle: "误差扩散抖动",
@@ -123,28 +137,6 @@ struct QuantizedVariant: Identifiable, Hashable {
             isPlanned: false,
             fileName: "stucki.png",
             algorithm: .stucki,
-            prePass: .identity,
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
-            id: "burkes",
-            name: "Burkes",
-            subtitle: "误差扩散抖动",
-            summary: "7 邻域误差扩散核，适合照片类图像",
-            isPlanned: false,
-            fileName: "burkes.png",
-            algorithm: .burkes,
-            prePass: .identity,
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
-            id: "sierra",
-            name: "Sierra",
-            subtitle: "误差扩散抖动",
-            summary: "10 邻域误差扩散核，适合照片类图像",
-            isPlanned: false,
-            fileName: "sierra.png",
-            algorithm: .sierra,
             prePass: .identity,
             revision: QuantizedVariant.quantizerRevision
         ),
@@ -169,30 +161,6 @@ struct QuantizedVariant: Identifiable, Hashable {
             algorithm: .floydSteinberg,
             prePass: .identity,
             options: QuantizationOptions(toneMapping: ToneMapping()),
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
-            id: "lab-floyd",
-            name: "Lab 距离 + Floyd–Steinberg",
-            subtitle: "实验",
-            summary: "最近色按 CIELAB 距离选取，用于在屏上对照不同色彩度量",
-            isPlanned: false,
-            fileName: "lab-floyd.png",
-            algorithm: .floydSteinberg,
-            prePass: .identity,
-            options: QuantizationOptions(metric: .lab76),
-            revision: QuantizedVariant.quantizerRevision
-        ),
-        QuantizedVariant(
-            id: "oklab-floyd",
-            name: "Oklab 距离 + Floyd–Steinberg",
-            subtitle: "实验",
-            summary: "最近色按 Oklab 距离选取，用于在屏上对照；灰色可能偏红",
-            isPlanned: false,
-            fileName: "oklab-floyd.png",
-            algorithm: .floydSteinberg,
-            prePass: .identity,
-            options: QuantizationOptions(metric: .oklab),
             revision: QuantizedVariant.quantizerRevision
         ),
         QuantizedVariant(

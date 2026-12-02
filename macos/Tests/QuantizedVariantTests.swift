@@ -18,20 +18,10 @@ final class QuantizedVariantTests: XCTestCase {
         XCTAssertEqual(atkinson?.fileName, "atkinson.png")
         XCTAssertEqual(atkinson?.algorithm, .atkinson)
 
-        let ostromoukhov = QuantizedVariant.implementedVariant(withID: "ostromoukhov")
-        XCTAssertEqual(ostromoukhov?.fileName, "ostromoukhov.png")
-        XCTAssertEqual(ostromoukhov?.algorithm, .ostromoukhov)
-
-        let lineart = QuantizedVariant.implementedVariant(withID: "lineart")
-        XCTAssertEqual(lineart?.fileName, "lineart.png")
-        XCTAssertEqual(lineart?.algorithm, QuantizationAlgorithm.none)
-        XCTAssertEqual(lineart?.prePass, .lineArt)
-
-        // 既有误差扩散算法的前置为恒等（管线分层回归）
+        // 既有算法的前置为恒等（管线分层回归）
         XCTAssertEqual(plain?.prePass, .identity)
         XCTAssertEqual(floyd?.prePass, .identity)
         XCTAssertEqual(atkinson?.prePass, .identity)
-        XCTAssertEqual(ostromoukhov?.prePass, .identity)
     }
 
     func testImplementedExcludesPlannedVariants() {
@@ -50,8 +40,8 @@ final class QuantizedVariantTests: XCTestCase {
 
     func testNewVariantsAreRegistered() {
         let newIDs = [
-            "jjn", "stucki", "burkes", "sierra", "yliluoma",
-            "tonemap-floyd", "lab-floyd", "oklab-floyd", "linear-floyd", "preserve-floyd",
+            "lch-nearest", "oklch-nearest", "lab-nearest", "oklab-nearest",
+            "stucki", "yliluoma", "tonemap-floyd", "linear-floyd", "preserve-floyd",
         ]
         for id in newIDs {
             let variant = QuantizedVariant.implementedVariant(withID: id)
@@ -59,24 +49,23 @@ final class QuantizedVariantTests: XCTestCase {
             XCTAssertFalse(variant?.isPlanned ?? true, "\(id) 不得是规划中变体")
             XCTAssertEqual(variant?.fileName, "\(id).png", "\(id) 的文件名应为 <id>.png")
         }
-        XCTAssertEqual(QuantizedVariant.implemented.count, 15, "已实现变体共 15 个")
+        XCTAssertEqual(QuantizedVariant.implemented.count, 12, "已实现变体共 12 个")
         let fileNames = QuantizedVariant.implemented.map(\.fileName)
         XCTAssertEqual(Set(fileNames).count, fileNames.count, "文件名互不相同")
     }
 
     func testRevisions() {
         let newIDs = [
-            "jjn", "stucki", "burkes", "sierra", "yliluoma",
-            "tonemap-floyd", "lab-floyd", "oklab-floyd", "linear-floyd", "preserve-floyd",
+            "lch-nearest", "oklch-nearest", "lab-nearest", "oklab-nearest",
+            "stucki", "yliluoma", "tonemap-floyd", "linear-floyd", "preserve-floyd",
         ]
-        for id in ["floyd", "atkinson", "ostromoukhov"] + newIDs {
+        for id in ["floyd", "atkinson", "stucki"] + newIDs {
             XCTAssertEqual(
                 QuantizedVariant.implementedVariant(withID: id)?.revision, 2,
                 "\(id) 的 revision 应为 2"
             )
         }
         XCTAssertEqual(QuantizedVariant.implementedVariant(withID: "plain")?.revision, 1)
-        XCTAssertEqual(QuantizedVariant.implementedVariant(withID: "lineart")?.revision, 1)
         XCTAssertEqual(QuantizedVariant.quantizerRevision, 2)
     }
 }

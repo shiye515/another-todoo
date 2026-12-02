@@ -530,8 +530,6 @@ final class ImageProcessor: ObservableObject {
         switch prePass {
         case .identity:
             input = image
-        case .lineArt:
-            input = try LineArtQuantizer.extract(image)
         }
         // 色调映射前置：在风格化前置之后、量化之前逐像素施加。
         let mapped: CGImage
@@ -717,16 +715,11 @@ final class ImageProcessor: ObservableObject {
                 let eg = g - paletteWorking[chosen * 3 + 1]
                 let eb = b - paletteWorking[chosen * 3 + 2]
 
-                // taps: (dx, dy, weight)
-                let taps: [(dx: Int, dy: Int, weight: Double)]
-                if let kernel = fixedKernel {
-                    let divisor = Double(kernel.divisor)
-                    taps = kernel.taps.map { ($0.dx, $0.dy, Double($0.numerator) / divisor) }
-                } else {
-                    let index = QuantizationAlgorithm.ostromoukhovCoefficientIndex(r: r, g: g, b: b)
-                    let row = QuantizationAlgorithm.ostromoukhovCoefficients[index]
-                    let sum = Double(row.sum)
-                    taps = [(1, 0, Double(row.d1) / sum), (-1, 1, Double(row.d2) / sum), (0, 1, Double(row.d3) / sum)]
+                // 扩散只发生在固定核算法上（none 已在上方跳过，yliluoma 走独立路径）。
+                guard let kernel = fixedKernel else { continue }
+                let divisor = Double(kernel.divisor)
+                let taps: [(dx: Int, dy: Int, weight: Double)] = kernel.taps.map {
+                    ($0.dx, $0.dy, Double($0.numerator) / divisor)
                 }
                 for tap in taps {
                     let nx = x + tap.dx * direction
@@ -750,10 +743,7 @@ final class ImageProcessor: ObservableObject {
         var best = 0
         var bestDistance = Double.greatestFiniteMagnitude
         for (i, p) in palettePoints.enumerated() {
-            let dr = point.0 - p.0
-            let dg = point.1 - p.1
-            let db = point.2 - p.2
-            let distance = dr * dr + dg * dg + db * db
+            let distance = ColorMath.metricDistance(metric: metric, point, p)
             if distance < bestDistance {
                 best = i
                 bestDistance = distance
