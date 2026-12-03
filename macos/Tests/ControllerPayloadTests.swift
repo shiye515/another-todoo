@@ -34,6 +34,24 @@ final class ControllerPayloadTests: XCTestCase {
         }
     }
 
+    /// payload 调色板派生契约：色值单源于 Palette.sixColors、色码按序取协议表。
+    /// 期望为独立字面真值（不与实现同源），锁定 RGB 源、顺序、色码与表长四类漂移。
+    func testPayloadPaletteDerivation() {
+        let expected: [(UInt8, UInt8, UInt8, UInt8)] = [
+            (0, 0, 0, 0), (255, 255, 255, 1), (255, 255, 0, 2),
+            (255, 0, 0, 3), (0, 0, 255, 5), (0, 255, 0, 6),
+        ]
+        let palette = ImageProcessor.payloadPalette
+        XCTAssertEqual(palette.count, expected.count, "派生表长度应为 6")
+        for (index, pair) in zip(palette, expected).enumerated() {
+            XCTAssertEqual(pair.0.0, pair.1.0, "第 \(index) 项 red")
+            XCTAssertEqual(pair.0.1, pair.1.1, "第 \(index) 项 green")
+            XCTAssertEqual(pair.0.2, pair.1.2, "第 \(index) 项 blue")
+            XCTAssertEqual(pair.0.3, pair.1.3, "第 \(index) 项设备码")
+        }
+        XCTAssertEqual(ImageProcessor.payloadDeviceCodes, [0, 1, 2, 3, 5, 6], "色码表应保留协议码 4 空缺")
+    }
+
     /// 纯色图与重排无关：所有半字节都应等于该颜色的调色板编码。
     func testSolidColorsMapToPaletteCodes() throws {
         // (输入 RGB 0...1, 期望 4-bit 编码)
@@ -77,10 +95,9 @@ final class ControllerPayloadTests: XCTestCase {
     func testMatchesReferenceOrientationPipeline() throws {
         let width = 528
         let height = 792
-        let palette: [(UInt8, UInt8, UInt8, UInt8)] = [
-            (0, 0, 0, 0), (255, 255, 255, 1), (255, 255, 0, 2),
-            (255, 0, 0, 3), (0, 0, 255, 5), (0, 255, 0, 6)
-        ]
+        // 调色板单源于实现（该用例测方向重排不测色码映射；色码映射的独立 oracle 见
+        // testSolidColorsMapToPaletteCodes 与 testPayloadPaletteDerivation）。
+        let palette = ImageProcessor.payloadPalette
 
         // 确定性非对称调色板图案（精确落在调色板上，最近邻量化为恒等映射）。
         var rgba = [UInt8](repeating: 0, count: width * height * 4)

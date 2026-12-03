@@ -228,6 +228,14 @@ final class ImageProcessor: ObservableObject {
         }.value
     }
 
+    /// 控制器色码映射：按 `Palette.sixColors` 顺序给出（黑/白/黄/红/蓝/绿），
+    /// 码 4 为协议保留，不映射任何调色板色（出处：参考工具链 `image_to_payload.swift` 同表）。
+    nonisolated static let payloadDeviceCodes: [UInt8] = [0, 1, 2, 3, 5, 6]
+
+    /// 控制器 payload 调色板：色值单源于 `Palette.sixColors`，色码按顺序取 `payloadDeviceCodes`。
+    nonisolated static let payloadPalette: [(UInt8, UInt8, UInt8, UInt8)] =
+        zip(Palette.sixColors, payloadDeviceCodes).map { ($0.0.r, $0.0.g, $0.0.b, $0.1) }
+
     /// 将 528×792 六色位图编码为控制器 payload（纯像素计算，可在任意线程执行）。
     nonisolated static func encodeControllerPayload(cgImage: CGImage) throws -> Data {
         guard cgImage.width == 528, cgImage.height == 792 else {
@@ -253,35 +261,25 @@ final class ImageProcessor: ObservableObject {
             throw ImageProcessorError.renderFailed
         }
 
-        let palette: [(UInt8, UInt8, UInt8, UInt8)] = [
-            (0, 0, 0, 0),
-            (255, 255, 255, 1),
-            (255, 255, 0, 2),
-            (255, 0, 0, 3),
-            (0, 0, 255, 5),
-            (0, 255, 0, 6)
-        ]
+        let palette = Self.payloadPalette
+        // 最近色复用量化的匹配实现（.rgb 度量）：通道差为整数、平方和 < 2²⁴，
+        // Float 平方距离与 Double 开方距离的 argmin 一致，平局规则同为顺序优先。
+        let palettePoints = palette.map {
+            ColorMath.metricPoint(r: Double($0.0), g: Double($0.1), b: Double($0.2), metric: .rgb)
+        }
 
         var codes = [UInt8](repeating: 1, count: cgImage.width * cgImage.height)
         for y in 0..<cgImage.height {
             for x in 0..<cgImage.width {
                 let offset = (y * cgImage.width + x) * 4
-                let red = Float(bytes[offset])
-                let green = Float(bytes[offset + 1])
-                let blue = Float(bytes[offset + 2])
-                var selected = palette[1]
-                var selectedDistance = Float.greatestFiniteMagnitude
-                for color in palette {
-                    let dr = red - Float(color.0)
-                    let dg = green - Float(color.1)
-                    let db = blue - Float(color.2)
-                    let distance = dr * dr + dg * dg + db * db
-                    if distance < selectedDistance {
-                        selectedDistance = distance
-                        selected = color
-                    }
-                }
-                codes[y * cgImage.width + x] = selected.3
+                let chosen = nearestPaletteIndex(
+                    r: Double(bytes[offset]),
+                    g: Double(bytes[offset + 1]),
+                    b: Double(bytes[offset + 2]),
+                    metric: .rgb,
+                    palettePoints: palettePoints
+                )
+                codes[y * cgImage.width + x] = palette[chosen].3
             }
         }
 
