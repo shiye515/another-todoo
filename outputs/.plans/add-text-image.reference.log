@@ -1,0 +1,38 @@
+== 1) f_max(N) 与容量（无换行文本，longest=segment=1..N） ==
+N=    1  f_max=496  rows=1  columns=1  capacity=1
+N=    2  f_max=380  rows=2  columns=1  capacity=2
+N=    4  f_max=248  rows=3  columns=2  capacity=6
+N=   10  f_max=165  rows=4  columns=3  capacity=12
+N=   50  f_max= 82  rows=9  columns=6  capacity=54
+N=  100  f_max= 58  rows=13  columns=8  capacity=104
+N=  120  f_max= 54  rows=14  columns=9  capacity=126
+N=  200  f_max= 41  rows=18  columns=12  capacity=216
+N=  500  f_max= 27  rows=28  columns=18  capacity=504
+N= 1000  f_max= 19  rows=40  columns=26  capacity=1040
+N= 1457  f_max= 16  rows=47  columns=31  capacity=1457
+N= 1458  f_max= 16  rows=47  columns=31  capacity=1457
+N= 2000  f_max= 16  rows=47  columns=31  capacity=1457
+capacity(16) = 1457  (超过即按 16 号截断)
+
+== 2) 布局示例：'你好世界'（N=4，无换行） ==
+f=190 rows=4 columns=2 truncated=0
+  '你' 列(右起)=0 行=0 cell(x,y)=(322,16) cellSize=190
+  '好' 列(右起)=0 行=1 cell(x,y)=(322,206) cellSize=190
+  '世' 列(右起)=0 行=2 cell(x,y)=(322,396) cellSize=190
+  '界' 列(右起)=0 行=3 cell(x,y)=(322,586) cellSize=190
+
+== 3) 换行示例：'你好\n世界'（两段各 2 字） ==
+f=248 rows=3 columns=2 truncated=0
+  '你' 列(右起)=0 行=0 cell(x,y)=(264,16)
+  '好' 列(右起)=0 行=1 cell(x,y)=(264,264)
+  '世' 列(右起)=1 行=0 cell(x,y)=(16,16)
+  '界' 列(右起)=1 行=1 cell(x,y)=(16,264)
+
+== 3b) 换行示例：'甲乙\n丙' ==
+f=248 rows=3 columns=2 truncated=0
+  '甲' 列(右起)=0 行=0 cell(x,y)=(264,16)
+  '乙' 列(右起)=0 行=1 cell(x,y)=(264,264)
+  '丙' 列(右起)=1 行=0 cell(x,y)=(16,16)
+
+== 4) 截断示例：2000 字 ==
+f=16 capacity=1457 输出字符数=1457 truncated=543
