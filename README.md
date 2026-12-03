@@ -39,7 +39,7 @@ cd macos && xcodegen generate && cd ..
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' build
 
-# 3. 运行测试（57 个用例）
+# 3. 运行测试（60 个用例）
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' test
 

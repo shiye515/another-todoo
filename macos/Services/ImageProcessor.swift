@@ -672,16 +672,24 @@ final class ImageProcessor: ObservableObject {
         // 工作缓冲（线性光或编码空间）；original 是未经误差污染的初值，供受保护像素使用
         var working = [Double](repeating: 0, count: count * 3)
         var protected = [Bool](repeating: false, count: count)
+        // 精确色保护：调色板色打包成 UInt32 key 的集合，一次查找判定
+        //（原实现逐像素对 6 个调色板色做闭包内元组比较）。
+        let protectedKeys = options.preserveExactColors
+            ? Set(palette.map { UInt32($0.r) << 16 | UInt32($0.g) << 8 | UInt32($0.b) })
+            : []
         for i in 0..<count {
             for c in 0..<3 {
                 let v = Double(rgba[i * 4 + c])
                 working[i * 3 + c] = options.linearLight ? ColorMath.linearize(v / 255.0) : v
             }
             if options.preserveExactColors {
-                protected[i] = palette.contains { $0.r == rgba[i * 4] && $0.g == rgba[i * 4 + 1] && $0.b == rgba[i * 4 + 2] }
+                let key = UInt32(rgba[i * 4]) << 16 | UInt32(rgba[i * 4 + 1]) << 8 | UInt32(rgba[i * 4 + 2])
+                protected[i] = protectedKeys.contains(key)
             }
         }
-        let original = working
+        // original 只被受保护像素读取（必然开启 preserveExactColors）；选项关闭时不保留副本，
+        // 省去首次扩散写入 working 触发的整缓冲写时复制。
+        let original = options.preserveExactColors ? working : []
 
         // 调色板在工作空间里的值，以及在度量空间里的坐标（各算一次）
         let paletteWorking: [Double] = palette.flatMap { p -> [Double] in
@@ -692,6 +700,12 @@ final class ImageProcessor: ObservableObject {
             ColorMath.metricPoint(r: paletteWorking[i * 3], g: paletteWorking[i * 3 + 1], b: paletteWorking[i * 3 + 2], metric: metric)
         }
         let fixedKernel = algorithm.fixedKernel
+        // 扩散步进权重只依赖核：整次量化只算一次（原实现逐像素重建 taps 数组，
+        // 528×792 图约 41.8 万次数组分配）。
+        let diffusionTaps: [(dx: Int, dy: Int, weight: Double)] = fixedKernel.map { kernel in
+            let divisor = Double(kernel.divisor)
+            return kernel.taps.map { ($0.dx, $0.dy, Double($0.numerator) / divisor) }
+        } ?? []
 
         var output = [Int](repeating: 1, count: count)
         for y in 0..<height {
@@ -716,12 +730,8 @@ final class ImageProcessor: ObservableObject {
                 let eb = b - paletteWorking[chosen * 3 + 2]
 
                 // 扩散只发生在固定核算法上（none 已在上方跳过，yliluoma 走独立路径）。
-                guard let kernel = fixedKernel else { continue }
-                let divisor = Double(kernel.divisor)
-                let taps: [(dx: Int, dy: Int, weight: Double)] = kernel.taps.map {
-                    ($0.dx, $0.dy, Double($0.numerator) / divisor)
-                }
-                for tap in taps {
+                guard !diffusionTaps.isEmpty else { continue }
+                for tap in diffusionTaps {
                     let nx = x + tap.dx * direction
                     let ny = y + tap.dy
                     guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
