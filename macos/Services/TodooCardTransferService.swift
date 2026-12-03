@@ -140,56 +140,174 @@ final class TodooCardTransferService: NSObject, ObservableObject {
     private static let prepareTimeoutSeconds: TimeInterval = 35
     private static let scanTimeoutSeconds: TimeInterval = 45
 
-    // MARK: - BLE 会话状态
+    // MARK: - BLE 会话状态（存储收敛为 SessionState / Timers）
+
+    private var session = SessionState()
+    private var timers = Timers()
 
     private var centralManager: CBCentralManager!
-    private var targetID: UUID?
-    private var advertisedInfo: TodooCardAdvertisement?
-    private var peripheral: CBPeripheral?
-    private var controlCharacteristic: CBCharacteristic?
-    private var dataCharacteristic: CBCharacteristic?
-    private var batteryCharacteristic: CBCharacteristic?
-    private var diagnosticsCharacteristic: CBCharacteristic?
-    private var secureLinkVerified = false
-    private var connectionAttempt = 0
-    private var serviceDiscoveryCompleted = false
-    private var notificationSettled = false
-    private var notificationSettleScheduled = false
-    private var transferStarted = false
 
     private let logger = Logger(subsystem: "com.todoo.TodooCardMacApp", category: "transfer")
 
-    // MARK: - 传输状态
+    // 28 个会话字段的转发属性：调用面保持原字段名，存储只在 session / timers。
+    private var targetID: UUID? {
+        get { session.targetID }
+        set { session.targetID = newValue }
+    }
+    private var advertisedInfo: TodooCardAdvertisement? {
+        get { session.advertisedInfo }
+        set { session.advertisedInfo = newValue }
+    }
+    private var peripheral: CBPeripheral? {
+        get { session.peripheral }
+        set { session.peripheral = newValue }
+    }
+    private var controlCharacteristic: CBCharacteristic? {
+        get { session.controlCharacteristic }
+        set { session.controlCharacteristic = newValue }
+    }
+    private var dataCharacteristic: CBCharacteristic? {
+        get { session.dataCharacteristic }
+        set { session.dataCharacteristic = newValue }
+    }
+    private var batteryCharacteristic: CBCharacteristic? {
+        get { session.batteryCharacteristic }
+        set { session.batteryCharacteristic = newValue }
+    }
+    private var diagnosticsCharacteristic: CBCharacteristic? {
+        get { session.diagnosticsCharacteristic }
+        set { session.diagnosticsCharacteristic = newValue }
+    }
+    private var secureLinkVerified: Bool {
+        get { session.secureLinkVerified }
+        set { session.secureLinkVerified = newValue }
+    }
+    private var connectionAttempt: Int {
+        get { session.connectionAttempt }
+        set { session.connectionAttempt = newValue }
+    }
+    private var serviceDiscoveryCompleted: Bool {
+        get { session.serviceDiscoveryCompleted }
+        set { session.serviceDiscoveryCompleted = newValue }
+    }
+    private var notificationSettled: Bool {
+        get { session.notificationSettled }
+        set { session.notificationSettled = newValue }
+    }
+    private var notificationSettleScheduled: Bool {
+        get { session.notificationSettleScheduled }
+        set { session.notificationSettleScheduled = newValue }
+    }
+    private var transferStarted: Bool {
+        get { session.transferStarted }
+        set { session.transferStarted = newValue }
+    }
+    private var payload: Data {
+        get { session.payload }
+        set { session.payload = newValue }
+    }
+    private var usesVerifiedWindows: Bool {
+        get { session.usesVerifiedWindows }
+        set { session.usesVerifiedWindows = newValue }
+    }
+    private var blockPayloadSize: Int {
+        get { session.blockPayloadSize }
+        set { session.blockPayloadSize = newValue }
+    }
+    private var nextVerifiedBlockIndex: Int? {
+        get { session.nextVerifiedBlockIndex }
+        set { session.nextVerifiedBlockIndex = newValue }
+    }
+    private var verifiedWindowStart: Int {
+        get { session.verifiedWindowStart }
+        set { session.verifiedWindowStart = newValue }
+    }
+    private var verifiedWindowEnd: Int {
+        get { session.verifiedWindowEnd }
+        set { session.verifiedWindowEnd = newValue }
+    }
+    private var lastSentBlockIndex: Int {
+        get { session.lastSentBlockIndex }
+        set { session.lastSentBlockIndex = newValue }
+    }
+    private var repairRequestCount: Int {
+        get { session.repairRequestCount }
+        set { session.repairRequestCount = newValue }
+    }
+    private var completePayloadWritten: Bool {
+        get { session.completePayloadWritten }
+        set { session.completePayloadWritten = newValue }
+    }
+    private var finalTransferAckReceived: Bool {
+        get { session.finalTransferAckReceived }
+        set { session.finalTransferAckReceived = newValue }
+    }
+    private var verifiedWriteResponsePending: Bool {
+        get { session.verifiedWriteResponsePending }
+        set { session.verifiedWriteResponsePending = newValue }
+    }
+    private var earlyVerifiedRequestedBlock: Int? {
+        get { session.earlyVerifiedRequestedBlock }
+        set { session.earlyVerifiedRequestedBlock = newValue }
+    }
+    private var diagnosticReadPending: Bool {
+        get { session.diagnosticReadPending }
+        set { session.diagnosticReadPending = newValue }
+    }
+    private var lastControlCommand: UInt8? {
+        get { session.lastControlCommand }
+        set { session.lastControlCommand = newValue }
+    }
+    private var retriedControlWithoutResponse: Bool {
+        get { session.retriedControlWithoutResponse }
+        set { session.retriedControlWithoutResponse = newValue }
+    }
 
-    private var payload = Data()
-    private var usesVerifiedWindows = false
-    private var blockPayloadSize = 0
-    private var nextVerifiedBlockIndex: Int?
-    private var verifiedWindowStart = 0
-    private var verifiedWindowEnd = 0
-    private var lastSentBlockIndex = -1
-    private var repairRequestCount = 0
-    private var completePayloadWritten = false
-    private var finalTransferAckReceived = false
-    private var verifiedWriteResponsePending = false
-    private var earlyVerifiedRequestedBlock: Int?
-    private var diagnosticReadPending = false
-    private var lastControlCommand: UInt8?
-    private var retriedControlWithoutResponse = false
-
-    // MARK: - 超时定时器
-
-    private var scanTimer: Timer?
-    private var connectTimer: Timer?
-    private var prepareTimer: Timer?
-    private var discoveryRetryTimers: [Timer] = []
-    private var settleTimer: Timer?
-    private var batteryRefreshTimer: Timer?
-    private var checkpointAckTimer: Timer?
-    private var finalAckTimer: Timer?
-    private var controlResponseTimer: Timer?
-    private var controlFallbackTimer: Timer?
-    private var failureDiagnosticsTimer: Timer?
+    // 11 个定时器字段的转发属性。
+    private var scanTimer: Timer? {
+        get { timers.scanTimer }
+        set { timers.scanTimer = newValue }
+    }
+    private var connectTimer: Timer? {
+        get { timers.connectTimer }
+        set { timers.connectTimer = newValue }
+    }
+    private var prepareTimer: Timer? {
+        get { timers.prepareTimer }
+        set { timers.prepareTimer = newValue }
+    }
+    private var discoveryRetryTimers: [Timer] {
+        get { timers.discoveryRetryTimers }
+        set { timers.discoveryRetryTimers = newValue }
+    }
+    private var settleTimer: Timer? {
+        get { timers.settleTimer }
+        set { timers.settleTimer = newValue }
+    }
+    private var batteryRefreshTimer: Timer? {
+        get { timers.batteryRefreshTimer }
+        set { timers.batteryRefreshTimer = newValue }
+    }
+    private var checkpointAckTimer: Timer? {
+        get { timers.checkpointAckTimer }
+        set { timers.checkpointAckTimer = newValue }
+    }
+    private var finalAckTimer: Timer? {
+        get { timers.finalAckTimer }
+        set { timers.finalAckTimer = newValue }
+    }
+    private var controlResponseTimer: Timer? {
+        get { timers.controlResponseTimer }
+        set { timers.controlResponseTimer = newValue }
+    }
+    private var controlFallbackTimer: Timer? {
+        get { timers.controlFallbackTimer }
+        set { timers.controlFallbackTimer = newValue }
+    }
+    private var failureDiagnosticsTimer: Timer? {
+        get { timers.failureDiagnosticsTimer }
+        set { timers.failureDiagnosticsTimer = newValue }
+    }
 
     override init() {
         super.init()
@@ -262,43 +380,11 @@ final class TodooCardTransferService: NSObject, ObservableObject {
         if let peripheral {
             centralManager.cancelPeripheralConnection(peripheral)
         }
-        peripheral = nil
-        controlCharacteristic = nil
-        dataCharacteristic = nil
-        batteryCharacteristic = nil
-        diagnosticsCharacteristic = nil
-        secureLinkVerified = false
-        connectionAttempt = 0
-        serviceDiscoveryCompleted = false
-        notificationSettled = false
-        notificationSettleScheduled = false
-        transferStarted = false
-        blockPayloadSize = 0
-        usesVerifiedWindows = false
-        lastControlCommand = nil
-        retriedControlWithoutResponse = false
-        resetTransferState()
-    }
-
-    private func resetTransferState() {
-        nextVerifiedBlockIndex = nil
-        verifiedWindowStart = 0
-        verifiedWindowEnd = 0
-        lastSentBlockIndex = -1
-        repairRequestCount = 0
-        completePayloadWritten = false
-        finalTransferAckReceived = false
-        verifiedWriteResponsePending = false
-        earlyVerifiedRequestedBlock = nil
-        diagnosticReadPending = false
+        session = SessionState()
     }
 
     private func cancelAllTimers() {
-        [scanTimer, connectTimer, prepareTimer, settleTimer, batteryRefreshTimer,
-         checkpointAckTimer, finalAckTimer, controlResponseTimer, controlFallbackTimer,
-         failureDiagnosticsTimer].forEach { $0?.invalidate() }
-        discoveryRetryTimers.forEach { $0.invalidate() }
-        discoveryRetryTimers = []
+        timers.invalidateAll()
     }
 
     private func scheduleTimeout(_ seconds: TimeInterval, handler: @escaping @MainActor () -> Void) -> Timer {
@@ -801,6 +887,67 @@ final class TodooCardTransferService: NSObject, ObservableObject {
         failureDiagnosticsTimer = nil
         if let peripheral {
             centralManager.cancelPeripheralConnection(peripheral)
+        }
+    }
+}
+
+extension TodooCardTransferService {
+    /// 会话状态：28 个字段的唯一存储；默认值即重置契约。
+    struct SessionState {
+        var targetID: UUID?
+        var advertisedInfo: TodooCardAdvertisement?
+        var peripheral: CBPeripheral?
+        var controlCharacteristic: CBCharacteristic?
+        var dataCharacteristic: CBCharacteristic?
+        var batteryCharacteristic: CBCharacteristic?
+        var diagnosticsCharacteristic: CBCharacteristic?
+        var secureLinkVerified = false
+        var connectionAttempt = 0
+        var serviceDiscoveryCompleted = false
+        var notificationSettled = false
+        var notificationSettleScheduled = false
+        var transferStarted = false
+        var payload = Data()
+        var usesVerifiedWindows = false
+        var blockPayloadSize = 0
+        var nextVerifiedBlockIndex: Int?
+        var verifiedWindowStart = 0
+        var verifiedWindowEnd = 0
+        var lastSentBlockIndex = -1
+        var repairRequestCount = 0
+        var completePayloadWritten = false
+        var finalTransferAckReceived = false
+        var verifiedWriteResponsePending = false
+        var earlyVerifiedRequestedBlock: Int?
+        var diagnosticReadPending = false
+        var lastControlCommand: UInt8?
+        var retriedControlWithoutResponse = false
+    }
+
+    /// 定时器状态：11 个字段的唯一存储；默认值即取消状态。
+    struct Timers {
+        var scanTimer: Timer?
+        var connectTimer: Timer?
+        var prepareTimer: Timer?
+        var discoveryRetryTimers: [Timer] = []
+        var settleTimer: Timer?
+        var batteryRefreshTimer: Timer?
+        var checkpointAckTimer: Timer?
+        var finalAckTimer: Timer?
+        var controlResponseTimer: Timer?
+        var controlFallbackTimer: Timer?
+        var failureDiagnosticsTimer: Timer?
+
+        /// 取消全部定时器：Mirror 一次遍历，不依赖手工清单。
+        /// 新增 `Timer?` / `[Timer]` 字段自动纳入；其他类型不误伤。
+        func invalidateAll() {
+            for child in Mirror(reflecting: self).children {
+                if let timer = child.value as? Timer {
+                    timer.invalidate()
+                } else if let timers = child.value as? [Timer] {
+                    timers.forEach { $0.invalidate() }
+                }
+            }
         }
     }
 }
