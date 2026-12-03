@@ -40,6 +40,9 @@ final class ImageLibrary: NSObject, ObservableObject {
     let directory: URL
     private let manifestURL: URL
     private var imageCache: [Key: PlatformImage] = [:]
+    /// 预览专用缓存（显示色矫正后的量化变体图）。发送/持久化路径继续用 imageCache，
+    /// 两者必须同步失效，绝不混存。
+    private var previewCache: [Key: PlatformImage] = [:]
     private var loadCompleted = false
 
     private struct Key: Hashable {
@@ -72,6 +75,7 @@ final class ImageLibrary: NSObject, ObservableObject {
 
     func loadFromDisk() {
         imageCache.removeAll()
+        previewCache.removeAll()
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let data = try? Data(contentsOf: manifestURL) else {
@@ -123,6 +127,10 @@ final class ImageLibrary: NSObject, ObservableObject {
             }
         }
         imageCache = imageCache.filter { entry in
+            if case .variant = entry.key.file { return false }
+            return true
+        }
+        previewCache = previewCache.filter { entry in
             if case .variant = entry.key.file { return false }
             return true
         }
@@ -207,6 +215,7 @@ final class ImageLibrary: NSObject, ObservableObject {
                 let quantized = try await computeVariant(processed, variant)
                 try writePNG(quantized, to: fileURL)
                 imageCache[Key(id: entry.id, file: .variant(variant))] = PlatformImageIO.image(from: quantized)
+                previewCache[Key(id: entry.id, file: .variant(variant))] = nil  // 预览缓存失效，下次显示重建
             } catch {
                 logger.error(
                     "变体生成失败：\(variant.name, privacy: .public) \(error.localizedDescription, privacy: .public)"
@@ -237,6 +246,7 @@ final class ImageLibrary: NSObject, ObservableObject {
         try? FileManager.default.removeItem(at: entryDirectory(for: entry))
         entries.removeAll { $0.id == entry.id }
         imageCache = imageCache.filter { $0.key.id != entry.id }
+        previewCache = previewCache.filter { $0.key.id != entry.id }
         saveManifest()
         logger.info("删除条目：\(entry.displayName, privacy: .public)")
     }
@@ -267,6 +277,7 @@ final class ImageLibrary: NSObject, ObservableObject {
             let quantized = try await computeVariant(processed, variant)
             try writePNG(quantized, to: entryDirectory(for: entry).appendingPathComponent(variant.fileName))
             imageCache[Key(id: entry.id, file: .variant(variant))] = PlatformImageIO.image(from: quantized)
+            previewCache[Key(id: entry.id, file: .variant(variant))] = nil  // 预览缓存失效，下次显示重建
             logger.info("重新量化完成：\(entry.displayName, privacy: .public) / \(variant.name, privacy: .public)")
         } catch {
             lastError = "重新量化失败：\(error.localizedDescription)"
@@ -291,6 +302,21 @@ final class ImageLibrary: NSObject, ObservableObject {
         guard let image = PlatformImageIO.image(contentsOf: fileURL(for: entry, file: file)) else { return nil }
         imageCache[key] = image
         return image
+    }
+
+    /// 预览专用：显示色矫正后的量化变体图（独立缓存）。
+    /// 发送/持久化路径继续用 image(for:file:)；成品图（.processed）不矫正。
+    func previewImage(for entry: LibraryImage, file: ImageFile) -> PlatformImage? {
+        guard case .variant = file else {
+            return image(for: entry, file: file)
+        }
+        let key = Key(id: entry.id, file: file)
+        if let cached = previewCache[key] { return cached }
+        guard let source = image(for: entry, file: file),
+              let cgImage = PlatformImageIO.cgImage(from: source) else { return nil }
+        let corrected = PlatformImageIO.image(from: ImageProcessor.applyDisplayColorCorrection(cgImage))
+        previewCache[key] = corrected
+        return corrected
     }
 
     /// 变体量化图的文件大小与修改时间（详情区底部操作栏的选中信息）。

@@ -83,7 +83,7 @@ struct ImageDetailView: View {
                 } else {
                     VariantTile(
                         variant: variant,
-                        image: library.image(for: entry, file: .variant(variant)),
+                        image: library.previewImage(for: entry, file: .variant(variant)),
                         isSelected: variant.id == entry.selectedVariantID,
                         isRequantizing: library.requantizingKeys.contains(
                             ImageLibrary.RequantizingKey(entryID: entry.id, variantID: variant.id)

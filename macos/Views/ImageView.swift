@@ -210,7 +210,7 @@ private struct LibraryListColumn: View {
         let variant = entry.selectedVariantID.flatMap(QuantizedVariant.implementedVariant(withID:))
             ?? QuantizedVariant.implementedVariant(withID: "plain")
         guard let variant else { return nil }
-        return library.image(for: entry, file: .variant(variant))
+        return library.previewImage(for: entry, file: .variant(variant))
     }
 }
 

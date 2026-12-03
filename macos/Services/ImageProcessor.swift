@@ -339,6 +339,51 @@ final class ImageProcessor: ObservableObject {
         return Data(controller)
     }
 
+    /// 显示色矫正：精确命中调色板色的像素映射为对应 `Palette.displayColors` 显示色，
+    /// 其余像素原样保留（alpha 不动）。仅用于预览显示；持久化量化图与 payload 不经过此函数。
+    /// 上下文创建失败时原图返回（宁可不矫正、不可矫正错）。
+    nonisolated static func applyDisplayColorCorrection(_ image: CGImage) -> CGImage {
+        let width = image.width
+        let height = image.height
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return image
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let buffer = context.data else { return image }
+        let pixels = buffer.assumingMemoryBound(to: UInt8.self)
+        let count = width * height
+
+        // 调色板色 → 显示色映射（key 为 RGB 打包；精确命中才矫正）。
+        var displayMap: [UInt32: (UInt8, UInt8, UInt8)] = [:]
+        for (index, source) in Palette.sixColors.enumerated() {
+            let target = Palette.displayColors[index]
+            guard source != target else { continue }  // 黑/白恒等，无需映射
+            let key = UInt32(source.r) << 16 | UInt32(source.g) << 8 | UInt32(source.b)
+            displayMap[key] = (target.r, target.g, target.b)
+        }
+
+        for i in 0..<count {
+            let offset = i * 4
+            let key = UInt32(pixels[offset]) << 16 | UInt32(pixels[offset + 1]) << 8 | UInt32(pixels[offset + 2])
+            if let target = displayMap[key] {
+                pixels[offset] = target.0
+                pixels[offset + 1] = target.1
+                pixels[offset + 2] = target.2
+                // alpha 原样保留
+            }
+        }
+        guard let result = context.makeImage() else { return image }
+        return result
+    }
+
     /// 按当前裁剪配置渲染成品效果（跨平台；iOS 裁剪画布的实时预览使用）。
     nonisolated static func render(_ source: CGImage, configuration: ImageEditConfiguration) throws -> CGImage {
         guard configuration.targetWidth > 0, configuration.targetHeight > 0 else {

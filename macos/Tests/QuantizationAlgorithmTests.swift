@@ -414,6 +414,43 @@ final class QuantizationAlgorithmTests: XCTestCase {
         }
     }
 
+    // MARK: - 显示色矫正（预览专用，payload 不受影响）
+
+    func testDisplayColorTableContract() {
+        XCTAssertEqual(Palette.displayColors.count, 6, "显示色表应与六色调色板等长")
+        XCTAssertEqual(Palette.displayColors[0].r, Palette.sixColors[0].r, "黑 red 应恒等")
+        XCTAssertEqual(Palette.displayColors[0].g, Palette.sixColors[0].g, "黑 green 应恒等")
+        XCTAssertEqual(Palette.displayColors[0].b, Palette.sixColors[0].b, "黑 blue 应恒等")
+        XCTAssertEqual(Palette.displayColors[1].r, Palette.sixColors[1].r, "白 red 应恒等")
+        XCTAssertEqual(Palette.displayColors[1].g, Palette.sixColors[1].g, "白 green 应恒等")
+        XCTAssertEqual(Palette.displayColors[1].b, Palette.sixColors[1].b, "白 blue 应恒等")
+    }
+
+    func testDisplayColorCorrectionMapsPaletteColors() throws {
+        // 六个纯调色板色各自矫正为 displayColors 对应项（design 附录 A 实拍标定值）。
+        let expected: [(UInt8, UInt8, UInt8)] = [
+            (0, 0, 0), (255, 255, 255), (255, 255, 97), (192, 51, 35), (46, 87, 196), (122, 175, 128),
+        ]
+        for (index, source) in Palette.sixColors.enumerated() {
+            let image = try makeCGImage(width: 1, height: 1, pixels: [(source.r, source.g, source.b)])
+            let corrected = try pixelBytes(ImageProcessor.applyDisplayColorCorrection(image))
+            XCTAssertEqual(corrected[0], expected[index].0, "palette[\(index)] red")
+            XCTAssertEqual(corrected[1], expected[index].1, "palette[\(index)] green")
+            XCTAssertEqual(corrected[2], expected[index].2, "palette[\(index)] blue")
+            XCTAssertEqual(corrected[3], 255, "alpha 应原样保留")
+        }
+    }
+
+    func testDisplayColorCorrectionPassesThroughNonPalettePixels() throws {
+        // 非调色板像素（如成品照片色）逐字节不变：精确命中才矫正。
+        let source = (128 as UInt8, 64 as UInt8, 32 as UInt8)
+        let image = try makeCGImage(width: 1, height: 1, pixels: [source])
+        let corrected = try pixelBytes(ImageProcessor.applyDisplayColorCorrection(image))
+        XCTAssertEqual(corrected[0], source.0, "非调色板像素 red 应透传")
+        XCTAssertEqual(corrected[1], source.1, "非调色板像素 green 应透传")
+        XCTAssertEqual(corrected[2], source.2, "非调色板像素 blue 应透传")
+    }
+
     func testCiede2000AgainstOfficialTestData() {
         // Sharma/Wu/Dalal 2005 官方 34 对测试数据（design 附录 A.1）。
         // 每行：L1 a1 b1 | L2 a2 b2 | ΔE00。这是锁定 ciede2000 公式正确性的关键回归——
