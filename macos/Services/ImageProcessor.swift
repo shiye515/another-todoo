@@ -415,7 +415,16 @@ final class ImageProcessor: ObservableObject {
             sourceSize: CGSize(width: rotated.width, height: rotated.height),
             configuration: configuration
         )
-        context.draw(rotated.cropping(to: cropRect) ?? rotated, in: CGRect(
+        // cropGeometry 是左下原点（y 向上，与预览画布一致）；CGImage.cropping(to:) 的
+        // rect 是左上原点（y 向下），必须翻转 Y（y_down = H − maxY），否则裁剪区域
+        // 与预览框上下颠倒（左右不受影响）。此前 zoom=1 且裁剪窗全高时两者重合，未暴露。
+        let cropRectTopLeft = CGRect(
+            x: cropRect.minX,
+            y: CGFloat(rotated.height) - cropRect.maxY,
+            width: cropRect.width,
+            height: cropRect.height
+        )
+        context.draw(rotated.cropping(to: cropRectTopLeft) ?? rotated, in: CGRect(
             x: 0,
             y: 0,
             width: targetWidth,
