@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Reference computation for add-text-image (uniform-cell vertical typesetting).
 
-Canvas 528x792, margin 16 -> available 496x760. Every grapheme cluster occupies
-one square cell of side = fontSize. Columns fill top-to-bottom, first column at
-the RIGHT edge. f_max = largest fontSize in [16, 496] whose capacity
-(rows * columns) >= N; otherwise truncate at capacity(16).
+Canvas 528x792. Horizontal safe margin 16, vertical safe margin 4
+(available 496x784). Every grapheme cluster occupies one square cell of
+side = fontSize. Each user LINE (input line, split by newlines) occupies
+exactly one vertical column, rightmost column first; chars beyond the
+column height are truncated, never wrapped. Newlines are never counted
+as truncated content.
+
+f_max = largest fontSize in [1, 496] such that every line fits entirely
+in one column: rows(f) >= longest line AND columns(f) >= line count.
+A single line longer than 784 chars cannot physically fit even at f = 1;
+then f = 1 and the overflow beyond 784 chars is truncated.
 """
 import math
 
-W, H, MARGIN = 528, 792, 16
-AVAIL_W = W - 2 * MARGIN   # 496
-AVAIL_H = H - 2 * MARGIN   # 760
+W, H = 528, 792
+MARGIN_X, MARGIN_Y = 16, 4
+AVAIL_W = W - 2 * MARGIN_X   # 496
+AVAIL_H = H - 2 * MARGIN_Y   # 784
 
 
 def rows_for(f):
@@ -21,23 +29,19 @@ def columns_for(f):
     return AVAIL_W // f
 
 
-def capacity(f):
-    return rows_for(f) * columns_for(f)
-
-
-def f_max(n, longest_segment, segment_count):
-    """Largest f satisfying: rows >= longest_segment, columns >= segment_count,
-    rows * columns >= n (content chars). Falls back to 16 (truncate mode)."""
-    for f in range(496, 15, -1):
-        if rows_for(f) >= longest_segment and columns_for(f) >= segment_count \
-                and rows_for(f) * columns_for(f) >= n:
+def f_max(segment_lens):
+    longest = max(segment_lens)
+    count = len(segment_lens)
+    for f in range(496, 0, -1):
+        if rows_for(f) >= longest and columns_for(f) >= count:
             return f
-    return 16  # truncation floor
+    return 1  # physical floor (1px per cell); beyond this, truncate
 
 
 def layout(text, f):
-    """Return [(char, col_index_from_right, row_index, cell_x, cell_y_top)] and truncated count.
-    Newlines force a column break and are never counted as truncated content."""
+    """Return [(char, col_index_from_right, row_index, cell_x, cell_y_top)],
+    the column capacity (rows), and the truncated char count. Newlines are
+    never counted as truncated content."""
     rows = rows_for(f)
     columns = columns_for(f)
     cells = []
@@ -48,58 +52,52 @@ def layout(text, f):
         if ch == "\n":
             if col + 1 < columns:
                 col += 1
-            else:
-                truncated += 0  # newline itself is never content; column break is dropped
             row = 0
             continue
         if col >= columns or row >= rows:
             truncated += 1
             continue
-        x = W - MARGIN - (col + 1) * f
-        y = MARGIN + row * f
+        x = W - MARGIN_X - (col + 1) * f
+        y = MARGIN_Y + row * f
         cells.append((ch, col, row, x, y))
         row += 1
-        if row >= rows:
-            col += 1
-            row = 0
-    return cells, rows * columns, truncated
+    return cells, rows, truncated
 
 
-print("== 1) f_max(N) 与容量（无换行文本，longest=segment=1..N） ==")
-for n in [1, 2, 4, 10, 50, 100, 120, 200, 500, 1000, 1457, 1458, 2000]:
-    f = f_max(n, 1, 1)
-    print(f"N={n:>5}  f_max={f:>3}  rows={rows_for(f)}  columns={columns_for(f)}  capacity={capacity(f)}")
-print(f"capacity(16) = {capacity(16)}  (超过即按 16 号截断)")
+print("== 1) f_max(N)（放不下就缩小字号，8px 为可渲染下限） ==")
+for n in [1, 2, 4, 10, 49, 50, 52, 53, 78, 98, 99, 100, 500, 784, 785, 2000, 7000]:
+    f = f_max([n])
+    rows = rows_for(f)
+    cols = columns_for(f)
+    shown = min(n, rows * cols)
+    print(f"N={n:>5}  f_max={f:>3}  rows={rows} cols={cols} 输出={shown} 截断={n - shown}")
 
 print()
-print("== 2) 布局示例：'你好世界'（N=4，无换行） ==")
-text = "你好世界"
-f = f_max(len(text), 4, 1)
-cells, cap, tr = layout(text, f)
-print(f"f={f} rows={rows_for(f)} columns={columns_for(f)} truncated={tr}")
+print("== 2) 布局示例：'你好世界'（无换行单列） ==")
+f = f_max([4])
+cells, rows_used, tr = layout("你好世界", f)
+print(f"f={f} rows={rows_used} truncated={tr}")
 for ch, col, row, x, y in cells:
-    print(f"  '{ch}' 列(右起)={col} 行={row} cell(x,y)=({x},{y}) cellSize={f}")
+    print(f"  '{ch}' 列(右起)={col} 行={row} cell(x,y)=({x},{y})")
 
 print()
 print("== 3) 换行示例：'你好\\n世界'（两段各 2 字） ==")
-segments = ["你好", "世界"]
-f = f_max(4, 2, 2)
-cells, cap, tr = layout("你好\n世界", f)
-print(f"f={f} rows={rows_for(f)} columns={columns_for(f)} truncated={tr}")
+f = f_max([2, 2])
+cells, rows_used, tr = layout("你好\n世界", f)
+print(f"f={f} rows={rows_used} truncated={tr}")
 for ch, col, row, x, y in cells:
     print(f"  '{ch}' 列(右起)={col} 行={row} cell(x,y)=({x},{y})")
 
 print()
-print("== 3b) 换行示例：'甲乙\\n丙' ==")
-f = f_max(3, 2, 2)
-cells, cap, tr = layout("甲乙\n丙", f)
-print(f"f={f} rows={rows_for(f)} columns={columns_for(f)} truncated={tr}")
-for ch, col, row, x, y in cells:
-    print(f"  '{ch}' 列(右起)={col} 行={row} cell(x,y)=({x},{y})")
+print("== 4) 长文本示例：2000 字（自动缩号完整显示，f = 1 时单列容纳 784 字） ==")
+f = f_max([2000])
+cells, rows_used, tr = layout("字" * 2000, f)
+print(f"f={f} rows={rows_used} cols={columns_for(f)} 输出字符数={len(cells)} truncated={tr}")
+assert f == 1 and len(cells) == 784 and tr == 2000 - 784
 
 print()
-print("== 4) 截断示例：2000 字 ==")
-f = f_max(2000, 1, 1)
-cells, cap, tr = layout("字" * 2000, f)
-print(f"f={f} capacity={cap} 输出字符数={len(cells)} truncated={tr}")
-assert len(cells) == cap and tr == 2000 - cap
+print("== 5) 物理极限示例：7000 字单行（f = 1 单列容纳 784 字） ==")
+f = f_max([7000])
+cells, rows_used, tr = layout("字" * 7000, f)
+print(f"f={f} rows={rows_used} cols={columns_for(f)} 输出字符数={len(cells)} truncated={tr}")
+assert f == 1 and len(cells) == 784 and tr == 7000 - 784

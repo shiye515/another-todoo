@@ -18,6 +18,7 @@ struct ImageView: View {
 
     @State private var selectedEntryID: UUID?
     @State private var pendingTransfer: PendingTransfer?
+    @State private var showTextImageSheet = false
     /// payload 后台编码中的条目（按钮转圈）。
     @State private var encodingEntryID: UUID?
     @State private var isCanvasInteracting = false
@@ -76,6 +77,14 @@ struct ImageView: View {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(processor.isCropping || processor.isProcessingAdd)
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showTextImageSheet = true
+                } label: {
+                    Label("生文字图", systemImage: "character.textbox")
+                }
+                .disabled(processor.isCropping || processor.isProcessingAdd)
+            }
         }
         .sheet(item: $pendingTransfer) { transfer in
             TransferProgressSheet(
@@ -83,6 +92,9 @@ struct ImageView: View {
                 controllerPayload: transfer.payload,
                 deviceID: transfer.deviceID
             )
+        }
+        .sheet(isPresented: $showTextImageSheet) {
+            TextImageSheetView(library: library, onDismiss: { showTextImageSheet = false })
         }
         .sheet(isPresented: Binding(
             get: { processor.isCropping },

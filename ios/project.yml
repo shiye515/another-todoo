@@ -27,6 +27,8 @@ targets:
       # 与 macOS 应用共享同一套模型与服务源码（单一真源）
       - path: ../macos/Models
       - path: ../macos/Services
+      - path: ../docs/LongCang-Regular.ttf
+        buildPhase: resources
     dependencies:
       - package: Mantis
         product: Mantis

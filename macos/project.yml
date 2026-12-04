@@ -24,6 +24,8 @@ targets:
       - path: Services
       - path: Support/Assets.xcassets
         buildPhase: resources
+      - path: ../docs/LongCang-Regular.ttf
+        buildPhase: resources
     scheme:
       testTargets:
         - TodooCardMacAppTests

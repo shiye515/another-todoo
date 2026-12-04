@@ -10,6 +10,7 @@ struct ImageLibraryView: View {
 
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var isPickingPhotos = false
+    @State private var showTextImageSheet = false
 
     var body: some View {
         NavigationStack {
@@ -44,6 +45,17 @@ struct ImageLibraryView: View {
                     }
                     .disabled(processor.isCropping || processor.isProcessingAdd)
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showTextImageSheet = true
+                    } label: {
+                        Label("生文字图", systemImage: "character.textbox")
+                    }
+                    .disabled(processor.isCropping || processor.isProcessingAdd)
+                }
+            }
+            .sheet(isPresented: $showTextImageSheet) {
+                TextImageSheetView(library: library, onDismiss: { showTextImageSheet = false })
             }
             .photosPicker(
                 isPresented: $isPickingPhotos,
