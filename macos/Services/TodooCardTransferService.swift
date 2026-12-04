@@ -146,6 +146,16 @@ final class TodooCardTransferService: NSObject, ObservableObject {
     private var timers = Timers()
 
     private var centralManager: CBCentralManager!
+    private var isBluetoothActivated = false
+
+    /// 首次发送时才创建 CBCentralManager：系统蓝牙授权弹窗随之延迟到
+    /// 用户真正使用蓝牙时，而不是 App 启动即弹。创建后状态经
+    /// centralManagerDidUpdateState 流转（.unknown → poweredOn/其他）。
+    private func activateCentralManager() {
+        guard !isBluetoothActivated else { return }
+        isBluetoothActivated = true
+        centralManager = CBCentralManager(delegate: self, queue: .main)
+    }
 
     private let logger = Logger(subsystem: "com.todoo.TodooCardMacApp", category: "transfer")
 
@@ -311,7 +321,8 @@ final class TodooCardTransferService: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        centralManager = CBCentralManager(delegate: self, queue: .main)
+        // CBCentralManager 延迟到首次发送（startTransfer）时创建：
+        // 系统蓝牙授权弹窗随之延迟到真正使用蓝牙时，而不是 App 启动即弹。
     }
     // 定时器均为一次性且回调捕获 [weak self]，无需在 deinit 中逐一失效：
     // 实例释放后回调自动空转，运行循环最迟在触发点后释放定时器。
@@ -320,6 +331,7 @@ final class TodooCardTransferService: NSObject, ObservableObject {
 
     func startTransfer(controllerPayload: Data, deviceID: UUID) {
         guard !isTransferActive else { return }
+        activateCentralManager()
         guard !controllerPayload.isEmpty else {
             phase = .failed
             statusText = "传输失败"

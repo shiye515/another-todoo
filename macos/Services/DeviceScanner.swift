@@ -6,6 +6,8 @@ import os
 final class DeviceScanner: NSObject, ObservableObject {
     /// 蓝牙状态枚举：UI 逻辑以此驱动，`description` 仅作展示。
     enum BluetoothState: Equatable {
+        /// 尚未创建 CBCentralManager（用户未使用过蓝牙功能）。
+        case idle
         case initializing
         case resetting
         case unsupported
@@ -15,6 +17,8 @@ final class DeviceScanner: NSObject, ObservableObject {
 
         var description: String {
             switch self {
+            case .idle:
+                return "蓝牙未启动：点击“扫描设备”开始配对（首次将请求蓝牙权限）"
             case .initializing:
                 return "正在初始化蓝牙"
             case .resetting:
@@ -29,31 +33,47 @@ final class DeviceScanner: NSObject, ObservableObject {
                 return "蓝牙已就绪"
             }
         }
+
+        /// 扫描按钮是否可用：.idle（点击即激活蓝牙并请求授权）、.initializing
+        /// （激活中，可排队等待就绪）与 .ready 都允许；确定的不可用状态才禁用
+        /// （按钮置灰，由状态文案指引解决）。
+        var allowsScan: Bool {
+            self == .idle || self == .initializing || self == .ready
+        }
     }
 
-    @Published private(set) var bluetoothState: BluetoothState = .initializing
+    @Published private(set) var bluetoothState: BluetoothState = .idle
     var bluetoothStateDescription: String { bluetoothState.description }
     @Published private(set) var devices: [TodooCardDevice] = []
     @Published private(set) var isScanning = false
     @Published private(set) var scanError: String?
 
     private let logger = Logger(subsystem: "com.todoo.TodooCardMacApp", category: "scanner")
-    private var centralManager: CBCentralManager!
+    private var centralManager: CBCentralManager?
     private var scanTimer: Timer?
     private var startScanWhenReady = false
+    private var isBluetoothActivated = false
 
-    override init() {
-        super.init()
+    /// 首次蓝牙动作（扫描）时才创建 CBCentralManager：系统授权弹窗随之延迟到
+    /// 用户真正使用蓝牙时，而不是 App 启动即弹。
+    private func activateBluetooth() {
+        guard !isBluetoothActivated else { return }
+        isBluetoothActivated = true
         centralManager = CBCentralManager(delegate: self, queue: .main)
     }
 
     func startScan(duration: TimeInterval = 30) {
         scanError = nil
         scanTimer?.invalidate()
+        activateBluetooth()
 
-        guard centralManager.state == .poweredOn else {
+        guard centralManager?.state == .poweredOn else {
             startScanWhenReady = true
-            scanError = bluetoothStateDescription
+            // 刚激活时状态还是 .unknown（授权弹窗未决/回调未回），
+            // 不把"未初始化"当错误展示，等待 didUpdateState 给出真实状态。
+            if let state = centralManager?.state, state != .unknown {
+                scanError = bluetoothStateDescription
+            }
             return
         }
 
@@ -61,7 +81,7 @@ final class DeviceScanner: NSObject, ObservableObject {
         devices = []
         isScanning = true
         logger.info("开始扫描附近 BLE 设备")
-        centralManager.scanForPeripherals(withServices: nil, options: nil)
+        centralManager?.scanForPeripherals(withServices: nil, options: nil)
         scanTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.stopScan()
@@ -73,8 +93,8 @@ final class DeviceScanner: NSObject, ObservableObject {
         startScanWhenReady = false
         scanTimer?.invalidate()
         scanTimer = nil
-        if centralManager.isScanning {
-            centralManager.stopScan()
+        if let central = centralManager, central.isScanning {
+            central.stopScan()
         }
         isScanning = false
     }

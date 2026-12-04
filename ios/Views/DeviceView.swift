@@ -25,11 +25,6 @@ struct DeviceView: View {
             }
             .padding(.horizontal, 16)
             .navigationTitle("设备")
-            .onAppear {
-                if !scanner.isScanning {
-                    scanner.startScan()
-                }
-            }
             .onDisappear {
                 scanner.stopScan()
             }
@@ -59,7 +54,7 @@ struct DeviceView: View {
                     Label("扫描设备", systemImage: "dot.radiowaves.left.and.right")
                 }
             }
-            .disabled(scanner.bluetoothState != .ready && scanner.bluetoothState != .initializing)
+            .disabled(!scanner.bluetoothState.allowsScan)
         }
         .padding(.top, 8)
     }

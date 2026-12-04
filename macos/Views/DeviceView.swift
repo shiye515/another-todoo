@@ -32,8 +32,7 @@ struct DeviceView: View {
                         Label("扫描设备", systemImage: "dot.radiowaves.left.and.right")
                     }
                 }
-                .disabled(scanner.bluetoothState != .ready &&
-                          scanner.bluetoothState != .initializing)
+                .disabled(!scanner.bluetoothState.allowsScan)
             }
 
             if let scanError = scanner.scanError {
@@ -91,11 +90,6 @@ struct DeviceView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onAppear {
-            if !scanner.isScanning {
-                scanner.startScan()
-            }
-        }
         .onDisappear {
             scanner.stopScan()
         }
