@@ -13,6 +13,8 @@ struct ImageDetailView: View {
     let selectVariant: (QuantizedVariant?) -> Void
     let send: (QuantizedVariant) -> Void
 
+    @State private var showTextEditSheet = false
+
     private var selectedVariant: QuantizedVariant? {
         entry.selectedVariantID.flatMap(QuantizedVariant.implementedVariant(withID:))
     }
@@ -20,6 +22,12 @@ struct ImageDetailView: View {
     /// 该条目任一变体重算中。
     private var isRequantizingEntry: Bool {
         library.requantizingKeys.contains { $0.entryID == entry.id }
+    }
+
+    /// 详情区展示的变体列表：文字图条目仅标准量化（其余算法对纯两色图无意义）。
+    private var displayVariants: [QuantizedVariant] {
+        guard library.isTextImage(entry) else { return QuantizedVariant.registry }
+        return QuantizedVariant.registry.filter { $0.id == ImageLibrary.textImageVariantID }
     }
 
     var body: some View {
@@ -32,6 +40,13 @@ struct ImageDetailView: View {
             .padding(.bottom, 20)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .sheet(isPresented: $showTextEditSheet) {
+            TextImageSheetView(
+                library: library,
+                editingEntry: entry,
+                onDismiss: { showTextEditSheet = false }
+            )
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -43,7 +58,7 @@ struct ImageDetailView: View {
             spacing: 10
         ) {
             OriginalTile(image: library.image(for: entry, file: .processed))
-            ForEach(QuantizedVariant.registry) { variant in
+            ForEach(displayVariants) { variant in
                 if variant.isPlanned {
                     PlannedVariantTile(variant: variant)
                 } else {
@@ -79,6 +94,10 @@ struct ImageDetailView: View {
                     Task { try? await library.requantizeAll(entry) }
                 }
                 .disabled(operationsDisabled || isRequantizingEntry)
+
+                // 任意条目都可加字/改字：文字图条目回填来源，照片条目以自身成品图为底图。
+                Button("编辑文字") { showTextEditSheet = true }
+                    .disabled(operationsDisabled)
 
                 if isEncoding {
                     ProgressView()

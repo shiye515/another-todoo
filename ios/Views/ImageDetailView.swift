@@ -19,6 +19,7 @@ struct ImageDetailView: View {
     @AppStorage("defaultTodooCardDeviceID") private var defaultDeviceID = ""
     @State private var pendingTransfer: PendingTransfer?
     @State private var encodingEntryID: UUID?
+    @State private var showTextEditSheet = false
 
     private var entry: LibraryImage? {
         library.entries.first { $0.id == entryID }
@@ -55,6 +56,15 @@ struct ImageDetailView: View {
                 deviceID: transfer.deviceID
             )
         }
+        .sheet(isPresented: $showTextEditSheet) {
+            if let entry {
+                TextImageSheetView(
+                    library: library,
+                    editingEntry: entry,
+                    onDismiss: { showTextEditSheet = false }
+                )
+            }
+        }
     }
 
     private func content(for entry: LibraryImage) -> some View {
@@ -72,12 +82,16 @@ struct ImageDetailView: View {
     // MARK: - 预览区
 
     private func previewArea(_ entry: LibraryImage) -> some View {
-        LazyVGrid(
+        // 文字图条目仅显示标准量化变体（其余算法对纯两色图无意义）。
+        let variants = library.isTextImage(entry)
+            ? QuantizedVariant.registry.filter { $0.id == ImageLibrary.textImageVariantID }
+            : QuantizedVariant.registry
+        return LazyVGrid(
             columns: [GridItem(.adaptive(minimum: 108), spacing: 8)],
             spacing: 8
         ) {
             OriginalTile(image: library.image(for: entry, file: .processed))
-            ForEach(QuantizedVariant.registry) { variant in
+            ForEach(variants) { variant in
                 if variant.isPlanned {
                     PlannedVariantTile(variant: variant)
                 } else {
@@ -118,6 +132,10 @@ struct ImageDetailView: View {
                         Task { try? await library.requantizeAll(entry) }
                     }
                     .disabled(operationsDisabled || isRequantizingEntry)
+
+                    // 任意条目都可加字/改字：文字图条目回填来源，照片条目以自身成品图为底图。
+                    Button("编辑文字") { showTextEditSheet = true }
+                        .disabled(operationsDisabled)
 
                     Spacer()
 

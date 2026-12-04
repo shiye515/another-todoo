@@ -8,17 +8,21 @@ import os
 /// 存储布局：
 /// `<libraryDirectory>/manifest.json`             条目元数据（原子写入）
 /// `<libraryDirectory>/<UUID>/processed.png`      528×792 裁剪成品
+/// `<libraryDirectory>/<UUID>/text-base.png`      照片加字的原始底图快照（首次文字编辑后存在）
 /// `<libraryDirectory>/<UUID>/<变体文件名>`        各量化变体图（文件名由 QuantizedVariant 注册表给出）
 @MainActor
 final class ImageLibrary: NSObject, ObservableObject {
-    /// 条目目录内的持久化图片：裁剪成品图与量化变体图。
+    /// 条目目录内的持久化图片：裁剪成品图、文字编辑底图快照与量化变体图。
     enum ImageFile: Hashable {
         case processed
+        /// 照片加字的原始底图（首次文字编辑确认时从成品图快照，之后恒以此渲染）。
+        case textBase
         case variant(QuantizedVariant)
 
         var fileName: String {
             switch self {
             case .processed: return "processed.png"
+            case .textBase: return "text-base.png"
             case .variant(let variant): return variant.fileName
             }
         }
@@ -34,6 +38,9 @@ final class ImageLibrary: NSObject, ObservableObject {
     /// 正在重新量化的（条目, 变体）组合。
     @Published private(set) var requantizingKeys: Set<RequantizingKey> = []
     @Published private(set) var lastError: String?
+
+    /// 文字图条目保留的唯一变体 id（标准量化）。
+    static let textImageVariantID = "plain"
 
     private let logger = Logger(subsystem: "com.todoo.TodooCardMacApp", category: "library")
     /// 图片库根目录（内部可见，供 UI 测试接缝重置数据）。
@@ -69,6 +76,7 @@ final class ImageLibrary: NSObject, ObservableObject {
         loadCompleted = true
         loadFromDisk()
         removeOrphanVariantImages()
+        normalizeTextImageVariants()
         invalidateOutdatedVariantImages()
         Task { await regenerateMissingVariantImages() }
     }
@@ -139,19 +147,49 @@ final class ImageLibrary: NSObject, ObservableObject {
     }
 
     /// 清理已下线变体遗留的量化图（不在注册表中的 PNG，如历史版本的线稿填充）。
-    /// 成品图与在册变体图不动；与修订号无关，每次启动加载后执行。
+    /// 成品图、文字编辑底图快照与在册变体图不动；与修订号无关，每次启动加载后执行。
     func removeOrphanVariantImages() {
         let currentFileNames = Set(QuantizedVariant.implemented.map(\.fileName))
-        let processedName = ImageFile.processed.fileName
+        let keepNames: Set<String> = [ImageFile.processed.fileName, ImageFile.textBase.fileName]
         for entry in entries {
             let dir = entryDirectory(for: entry)
             let contents = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
             for name in contents
-            where name.hasSuffix(".png") && name != processedName && !currentFileNames.contains(name) {
+            where name.hasSuffix(".png") && !keepNames.contains(name) && !currentFileNames.contains(name) {
                 try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
                 logger.info("清理下线变体残留：\(name, privacy: .public)")
             }
         }
+    }
+
+    /// 文字图条目仅保留标准量化变体（纯两色图对抖动等算法无收益）：
+    /// 启动时删除其余已实现变体的量化图，并把选中状态归一到标准量化。
+    func normalizeTextImageVariants() {
+        guard let plain = QuantizedVariant.implementedVariant(withID: Self.textImageVariantID) else { return }
+        for entry in entries where isTextImage(entry) {
+            removeNonPlainVariants(of: entry)
+            if entry.selectedVariantID != plain.id {
+                selectVariant(plain, for: entry)
+            }
+        }
+    }
+
+    /// 文字图条目删除其余已实现变体的量化图（保留标准量化）并失效缓存。
+    private func removeNonPlainVariants(of entry: LibraryImage) {
+        for variant in QuantizedVariant.implemented where variant.id != Self.textImageVariantID {
+            let url = fileURL(for: entry, file: .variant(variant))
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            try? FileManager.default.removeItem(at: url)
+            imageCache[Key(id: entry.id, file: .variant(variant))] = nil
+            previewCache[Key(id: entry.id, file: .variant(variant))] = nil
+        }
+    }
+
+    /// 文字图条目：有文字来源且背景为纯色（照片加字条目按照片处理，保留全部变体）。
+    func isTextImage(_ entry: LibraryImage) -> Bool {
+        guard let source = textSource(for: entry) else { return false }
+        if case .own = source.background { return false }
+        return true
     }
 
     /// 补建缺失的变体量化图（启动自愈，后台执行）。
@@ -164,7 +202,10 @@ final class ImageLibrary: NSObject, ObservableObject {
 
     /// 缺失任一已实现变体的量化图。
     func variantFilesMissing(_ entry: LibraryImage) -> Bool {
-        QuantizedVariant.implemented.contains { variant in
+        let required = isTextImage(entry)
+            ? QuantizedVariant.implemented.filter { $0.id == Self.textImageVariantID }
+            : QuantizedVariant.implemented
+        return required.contains { variant in
             !FileManager.default.fileExists(atPath: fileURL(for: entry, file: .variant(variant)).path)
         }
     }
@@ -205,7 +246,11 @@ final class ImageLibrary: NSObject, ObservableObject {
             logger.error("变体生成失败：成品图解码失败")
             return
         }
-        for variant in QuantizedVariant.implemented {
+        // 文字图条目仅生成标准量化（其余算法对纯两色图无收益）。
+        let variants = isTextImage(entry)
+            ? QuantizedVariant.implemented.filter { $0.id == Self.textImageVariantID }
+            : QuantizedVariant.implemented
+        for variant in variants {
             let fileURL = fileURL(for: entry, file: .variant(variant))
             guard !FileManager.default.fileExists(atPath: fileURL.path) else { continue }
             let key = RequantizingKey(entryID: entry.id, variantID: variant.id)
@@ -222,6 +267,11 @@ final class ImageLibrary: NSObject, ObservableObject {
                 )
                 lastError = "量化图生成失败：\(variant.name)"
             }
+        }
+        // 文字图条目默认选中标准量化（唯一变体，发送即用）。
+        if isTextImage(entry), entry.selectedVariantID == nil,
+           let plain = QuantizedVariant.implementedVariant(withID: Self.textImageVariantID) {
+            selectVariant(plain, for: entry)
         }
         logger.info("变体生成完成：\(entry.displayName, privacy: .public)")
     }
@@ -270,6 +320,7 @@ final class ImageLibrary: NSObject, ObservableObject {
     func requantize(_ entry: LibraryImage, variant: QuantizedVariant) async throws {
         let key = RequantizingKey(entryID: entry.id, variantID: variant.id)
         guard !variant.isPlanned, !requantizingKeys.contains(key) else { return }
+        if isTextImage(entry), variant.id != Self.textImageVariantID { return }
         requantizingKeys.insert(key)
         defer { requantizingKeys.remove(key) }
         do {
@@ -288,7 +339,11 @@ final class ImageLibrary: NSObject, ObservableObject {
 
     /// 从成品图依次重算全部已实现变体并覆盖持久化副本（「重新量化全部」）。
     func requantizeAll(_ entry: LibraryImage) async throws {
-        for variant in QuantizedVariant.implemented {
+        // 文字图条目仅重算标准量化（其余算法不适用）。
+        let variants = isTextImage(entry)
+            ? QuantizedVariant.implemented.filter { $0.id == Self.textImageVariantID }
+            : QuantizedVariant.implemented
+        for variant in variants {
             try await requantize(entry, variant: variant)
         }
     }
@@ -326,6 +381,66 @@ final class ImageLibrary: NSObject, ObservableObject {
               let size = attributes[.size] as? Int,
               let modified = attributes[.modificationDate] as? Date else { return nil }
         return (size, modified)
+    }
+
+    // MARK: - 文字图来源
+
+    /// 条目目录内的文字图来源 sidecar（不改 manifest.json 格式）。
+    private func textSourceURL(for entry: LibraryImage) -> URL {
+        entryDirectory(for: entry).appendingPathComponent("text-source.json")
+    }
+
+    /// 条目的文字图来源（缺失或损坏返回 nil；照片条目恒为 nil）。
+    func textSource(for entry: LibraryImage) -> TextImageSource? {
+        guard let data = try? Data(contentsOf: textSourceURL(for: entry)) else { return nil }
+        return try? JSONDecoder().decode(TextImageSource.self, from: data)
+    }
+
+    /// 原子写入文字图来源 sidecar。
+    func saveTextSource(_ source: TextImageSource, for entry: LibraryImage) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            let data = try encoder.encode(source)
+            try data.write(to: textSourceURL(for: entry), options: .atomic)
+        } catch {
+            logger.error("文字图来源写入失败：\(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// 该条目是否为文字图（详情区「编辑文字」入口的显示依据）。
+    func hasTextSource(_ entry: LibraryImage) -> Bool {
+        FileManager.default.fileExists(atPath: textSourceURL(for: entry).path)
+    }
+
+    /// 二次编辑确认：覆盖成品图、更新来源 sidecar、重算全部量化变体。
+    /// 条目名称、持久化位置、选中变体与发送能力保持不变。
+    /// 照片加字（`.own` 底图）：首次确认前先快照当时成品图为 `text-base.png`，
+    /// 之后再次编辑恒以该快照渲染，避免文字叠加在已合成成品上。
+    func replaceProcessed(
+        _ image: CGImage,
+        textSource: TextImageSource,
+        for entry: LibraryImage
+    ) async throws {
+        if case .own = textSource.background,
+           !FileManager.default.fileExists(atPath: fileURL(for: entry, file: .textBase).path) {
+            let base = try processedCGImage(for: entry)
+            try writePNG(base, to: fileURL(for: entry, file: .textBase))
+            imageCache[Key(id: entry.id, file: .textBase)] = nil
+        }
+        try writePNG(image, to: processedURL(for: entry))
+        saveTextSource(textSource, for: entry)
+        imageCache[Key(id: entry.id, file: .processed)] = PlatformImageIO.image(from: image)
+        try await requantizeAll(entry)
+        // 收敛为文字图（纯色来源）时清理其余变体并把选中归一到标准量化。
+        if isTextImage(entry) {
+            removeNonPlainVariants(of: entry)
+            if entry.selectedVariantID != Self.textImageVariantID,
+               let plain = QuantizedVariant.implementedVariant(withID: Self.textImageVariantID) {
+                selectVariant(plain, for: entry)
+            }
+        }
+        logger.info("文字图重生成完成：\(entry.displayName, privacy: .public)")
     }
 
     // MARK: - 私有工具

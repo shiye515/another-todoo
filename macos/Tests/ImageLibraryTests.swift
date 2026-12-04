@@ -377,4 +377,239 @@ final class ImageLibraryTests: XCTestCase {
         again.loadFromDisk()
         XCTAssertNil(again.entries.first?.selectedVariantID)
     }
+
+    // MARK: - 文字图来源 sidecar
+
+    private func sidecarURL(_ entry: LibraryImage) -> URL {
+        entryDirectory(entry).appendingPathComponent("text-source.json")
+    }
+
+    private func sampleTextSource(
+        background: TextImageSource.Background = .color(RGB(r: 255, g: 255, b: 255)),
+        fontSize: Int? = nil
+    ) -> TextImageSource {
+        TextImageSource(
+            text: "你好\n世界",
+            foreground: RGB(r: 0, g: 0, b: 0),
+            background: background,
+            fontSize: fontSize
+        )
+    }
+
+    func testTextSourceRoundTripBothBackgroundStates() async throws {
+        let library = makeLibrary()
+        let backgroundEntry = try await library.add(
+            displayName: "底图",
+            processedCGImage: sampleCGImage(red: 1, green: 1, blue: 1),
+            configuration: .todooCard528x792
+        )
+        let entry = try await library.add(
+            displayName: "文字图",
+            processedCGImage: sampleCGImage(),
+            configuration: .todooCard528x792
+        )
+        XCTAssertFalse(library.hasTextSource(entry), "照片条目无来源 sidecar")
+
+        // 纯色背景 + 自动字号（fontSize = null）
+        let colorSource = sampleTextSource()
+        library.saveTextSource(colorSource, for: entry)
+        XCTAssertTrue(library.hasTextSource(entry))
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), colorSource)
+
+        // 图片背景 + 手动字号
+        let entrySource = sampleTextSource(background: .entry(id: backgroundEntry.id), fontSize: 100)
+        library.saveTextSource(entrySource, for: entry)
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), entrySource)
+
+        // 照片加字底图（own）
+        let ownSource = sampleTextSource(background: .own, fontSize: 100)
+        library.saveTextSource(ownSource, for: entry)
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), ownSource)
+    }
+
+    func testCorruptTextSourceReturnsNilWithoutCrash() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        try Data("not-json".utf8).write(to: sidecarURL(entry))
+
+        XCTAssertNil(library.textSource(for: entry), "损坏的 sidecar 应返回 nil（面板回退纯色可再编辑）")
+    }
+
+    func testPhotoTextEditingSnapshotsBaseAndAvoidsStacking() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "照片", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        XCTAssertFalse(library.hasTextSource(entry))
+        XCTAssertNil(library.image(for: entry, file: .textBase), "照片条目初始无底图快照")
+
+        let baseURL = entryDirectory(entry).appendingPathComponent("text-base.png")
+        let processedURL = entryDirectory(entry).appendingPathComponent("processed.png")
+        let source = TextImageSource(
+            text: "字",
+            foreground: RGB(r: 255, g: 0, b: 0),
+            background: .own,
+            fontSize: 100
+        )
+        try await library.replaceProcessed(sampleCGImage(red: 1, green: 1, blue: 1), textSource: source, for: entry)
+
+        // 首次确认：当时成品图被快照为底图，成品被覆盖，来源持久化
+        XCTAssertTrue(FileManager.default.fileExists(atPath: baseURL.path))
+        XCTAssertNotEqual(try Data(contentsOf: baseURL), try Data(contentsOf: processedURL), "底图快照应为加字前的原始成品")
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), source)
+
+        // 再次编辑：底图快照不变（不叠加旧文字），成品与来源更新
+        let textBaseBefore = try Data(contentsOf: baseURL)
+        let processedBefore = try Data(contentsOf: processedURL)
+        let secondSource = TextImageSource(
+            text: "字二",
+            foreground: RGB(r: 0, g: 0, b: 0),
+            background: .own,
+            fontSize: 100
+        )
+        try await library.replaceProcessed(sampleCGImage(red: 0, green: 1, blue: 0), textSource: secondSource, for: entry)
+        XCTAssertEqual(try Data(contentsOf: baseURL), textBaseBefore, "再次编辑不得重新快照（避免文字叠加）")
+        XCTAssertNotEqual(try Data(contentsOf: processedURL), processedBefore)
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), secondSource)
+    }
+
+    func testOrphanCleanupKeepsTextBase() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "照片", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        let source = TextImageSource(
+            text: "字",
+            foreground: RGB(r: 255, g: 0, b: 0),
+            background: .own,
+            fontSize: 100
+        )
+        try await library.replaceProcessed(sampleCGImage(red: 1, green: 1, blue: 1), textSource: source, for: entry)
+        // 伪造一个历史版本残留
+        let orphanURL = entryDirectory(entry).appendingPathComponent("lineart.png")
+        try Data("orphan".utf8).write(to: orphanURL)
+
+        library.removeOrphanVariantImages()
+
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent("text-base.png").path),
+            "照片加字底图快照不应被孤儿清理删除"
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphanURL.path))
+    }
+
+    // MARK: - 文字图仅标准量化
+
+    private func makeTextImageEntry(_ library: ImageLibrary, name: String) async throws -> LibraryImage {
+        let entry = try await library.add(displayName: name, processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        library.saveTextSource(
+            TextImageSource(
+                text: "你好",
+                foreground: RGB(r: 0, g: 0, b: 0),
+                background: .color(RGB(r: 255, g: 255, b: 255)),
+                fontSize: 100
+            ),
+            for: entry
+        )
+        return entry
+    }
+
+    func testTextImageEntryKeepsOnlyPlainVariant() async throws {
+        let library = makeLibrary()
+        let entry = try await makeTextImageEntry(library, name: "文字图")
+        XCTAssertTrue(library.isTextImage(entry))
+
+        await library.generateVariants(for: entry)
+
+        let quantizedURL = entryDirectory(entry).appendingPathComponent("quantized.png")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: quantizedURL.path), "标准量化应生成")
+        for variant in QuantizedVariant.implemented where variant.id != ImageLibrary.textImageVariantID {
+            XCTAssertFalse(
+                FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent(variant.fileName).path),
+                "\(variant.name) 不应为文字图生成"
+            )
+        }
+
+        // 重新量化全部只算标准量化，其余变体不会被补建
+        let junk = Data("junk".utf8)
+        try junk.write(to: quantizedURL)
+        try await library.requantizeAll(entry)
+        XCTAssertNotEqual(try Data(contentsOf: quantizedURL), junk)
+        for variant in QuantizedVariant.implemented where variant.id != ImageLibrary.textImageVariantID {
+            XCTAssertFalse(
+                FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent(variant.fileName).path)
+            )
+        }
+        XCTAssertEqual(library.entries.first?.selectedVariantID, ImageLibrary.textImageVariantID, "应默认选中标准量化")
+
+        // 二次编辑确认（纯色来源）后同样收敛：陈旧的非标准量化变体被清理
+        let floyd = try XCTUnwrap(QuantizedVariant.implementedVariant(withID: "floyd"))
+        try Data("stale".utf8).write(to: entryDirectory(entry).appendingPathComponent(floyd.fileName))
+        try await library.replaceProcessed(
+            sampleCGImage(red: 1, green: 1, blue: 1),
+            textSource: TextImageSource(
+                text: "改",
+                foreground: RGB(r: 0, g: 0, b: 0),
+                background: .color(RGB(r: 255, g: 255, b: 255)),
+                fontSize: 100
+            ),
+            for: entry
+        )
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent(floyd.fileName).path),
+            "收敛为文字图后陈旧变体应被清理"
+        )
+        XCTAssertEqual(library.entries.first?.selectedVariantID, ImageLibrary.textImageVariantID)
+    }
+
+    func testTextImageLoadNormalizationCleansVariantsAndSelection() async throws {
+        let library = makeLibrary()
+        let entry = try await makeTextImageEntry(library, name: "文字图")
+        await library.generateVariants(for: entry)
+        // 模拟旧数据：非标准量化变体图存在 + 选中 floyd
+        let floyd = try XCTUnwrap(QuantizedVariant.implementedVariant(withID: "floyd"))
+        try Data("old".utf8).write(to: entryDirectory(entry).appendingPathComponent(floyd.fileName))
+        library.selectVariant(floyd, for: entry)
+
+        let reloaded = makeLibrary()
+        reloaded.loadFromDisk()
+        reloaded.normalizeTextImageVariants()
+
+        XCTAssertEqual(reloaded.entries.first?.selectedVariantID, ImageLibrary.textImageVariantID, "选中应归一到标准量化")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent(floyd.fileName).path),
+            "非标准量化变体图应被清理"
+        )
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: entryDirectory(entry).appendingPathComponent("quantized.png").path),
+            "标准量化图保留"
+        )
+    }
+
+    func testReplaceProcessedOverwritesAndRequantizes() async throws {
+        let library = makeLibrary()
+        let entry = try await library.add(displayName: "A", processedCGImage: sampleCGImage(), configuration: .todooCard528x792)
+        await library.generateVariants(for: entry)
+        let junk = Data("junk".utf8)
+        for variant in QuantizedVariant.implemented {
+            try junk.write(to: entryDirectory(entry).appendingPathComponent(variant.fileName))
+        }
+
+        // 照片路径（.own）：保留全部变体并全部重算
+        let source = sampleTextSource(background: .own, fontSize: 100)
+        try await library.replaceProcessed(sampleCGImage(red: 1, green: 1, blue: 1), textSource: source, for: entry)
+
+        XCTAssertNotEqual(
+            try Data(contentsOf: entryDirectory(entry).appendingPathComponent("processed.png")),
+            junk,
+            "成品图应被覆盖"
+        )
+        XCTAssertEqual(try XCTUnwrap(library.textSource(for: entry)), source, "来源 sidecar 应更新")
+        XCTAssertEqual(library.entries.first?.displayName, "A", "条目名称不变")
+        XCTAssertEqual(library.entries.first?.id, entry.id, "条目身份不变")
+        for variant in QuantizedVariant.implemented {
+            XCTAssertNotEqual(
+                try Data(contentsOf: entryDirectory(entry).appendingPathComponent(variant.fileName)),
+                junk,
+                "\(variant.name) 应从新成品图重算"
+            )
+        }
+    }
 }

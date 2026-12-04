@@ -6,7 +6,7 @@ TodooCard（T3 528×792 六色电子墨水屏蓝牙卡片）的 macOS 客户端�
 
 ## 功能特性
 
-- **图片库**：多图添加、裁剪入库（仅保留 528×792 裁剪成品）、**生文字图**（龙藏体竖排，右起左行、每行一列，字号随内容自动缩放至完整显示，背景/前景六色可选）、持久化存储，重启不丢失
+- **图片库**：多图添加、裁剪入库（仅保留 528×792 裁剪成品）、**生文字图**（龙藏体竖排，右起左行、每行一列；字号由刻度滑动条手动设定，实时预览；背景/前景六色可选）、**编辑文字**（任一条目可加字/改字：文字图可换背景色，照片以自身成品图为底图且不叠加旧文字；来源持久化，可反复编辑）、持久化存储，重启不丢失
 - **量化预览**：同一成品图生成多个量化变体，卡片式对比。预览显示硬件近似色（黑白恒等，四色按标定表），在屏效果贴近电子纸实显——
   - 标准量化（无抖动）：色块干净、边缘锐利
   - CIEDE2000 / Oklch+CIEDE2000 / Lab / Oklab 距离量化（实验，无抖动）：最近色按感知距离选取，在屏对照色彩度量；CIEDE2000 仅对小色差有效，oklch 版本为非标准扩展，差色上结果不代表感知；Oklab 灰色可能偏红
@@ -39,7 +39,7 @@ cd macos && xcodegen generate && cd ..
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' build
 
-# 3. 运行测试（78 个用例）
+# 3. 运行测试（96 个用例）
 xcodebuild -project macos/TodooCardMacApp.xcodeproj \
   -scheme TodooCardMacApp -destination 'platform=macOS' test
 
